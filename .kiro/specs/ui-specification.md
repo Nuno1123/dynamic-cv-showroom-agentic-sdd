@@ -2,96 +2,145 @@
 
 ## Global Styling & Theme
 
-- **Palette:** CV-inspired monochrome. Black sidebar, white main content area, dark text.
-- **Accent:** One subtle accent colour for focus indicators, active states and interactive highlights. Defined as a design token.
-- **Typography:** Barlow Condensed for the prominent developer name and suitable headings. Body text in a highly legible sans-serif (existing Geist or equivalent).
-- **Profile photo:** Displayed in grayscale, consistent with the monochrome identity.
-- **Mounting animation:** Fade-in + slide-up/stagger on page load. Disabled when `prefers-reduced-motion` is active.
+- **Palette:** Monochrome. Near-black sidebar (`--sidebar: #050505`), white main content (`--background: #ffffff`), dark text (`--foreground: #111111`).
+- **Accent:** Lime green (`--accent: #d8ff3e`) defined in `:root` but mapped to `transparent` in the Tailwind theme (`--color-accent: transparent`). Used as a CSS variable directly where needed (CTA card background, focus indicators in some contexts).
+- **Muted text:** `--muted: #6b6b6b`.
+- **Border:** `--border: #dddddd`.
+- **Typography:** Barlow Condensed (weights 400, 500, 600, 700) for display headings via `--font-display`. Geist Sans for body text via `--font-sans`. Geist Mono for code-like elements via `--font-mono`.
+- **Tokens:** All colours and fonts defined as CSS custom properties in `:root` and registered in Tailwind's `@theme inline` block.
+
+## Scroll Behaviour
+
+- Main content area uses `scroll-snap-type: y mandatory` with `scroll-behavior: smooth`.
+- Each major section (intro, experience, tech banner) is a snap section via `.snap-section` class.
+- Reduced-motion: smooth scrolling disabled.
 
 ## Placeholders
 
-All missing assets, content and URLs must use explicit, visually intentional placeholders:
-- Company logos: a styled initial or company-name placeholder that is clearly not a real logo.
-- Demo videos: a deliberate visual fallback (pattern, gradient or summary) — never an empty or broken player.
-- Navigation/contact URLs: a placeholder destination (e.g. `#hire`) with visible placeholder text. Never a broken link.
-- Descriptions: use verified CV content where available; leave other text as an explicit "[Placeholder]" marker.
+All missing assets use explicit, visually intentional placeholders driven by `cv.json`'s `placeholders` object:
+- **Portrait:** gradient background with placeholder text when `developer.portrait` is `null`.
+- **Company logos:** briefcase icon + placeholder text via `LogoMark` component.
+- **Demo videos:** play icon + placeholder text in the flip card back.
+- **Links:** disabled-style span with placeholder text when `href` is `null`.
+- **Descriptions:** fallback to `placeholders.description` text.
 
 ---
 
-## Web Layout (Two-Column Split)
+## Layout — `portfolio-shell.tsx`
 
-### 1. Left Sidebar (Fixed, Black Background)
+### Shell Structure
 
-- **Profile photo:** Vertical rectangular portrait (not circular), grayscale, CV-style headshot.
-- **Contact:** Title, location and contact/social links below the photo.
-- **Developer name:** Displayed prominently at the top of the main content area (not in the sidebar). Barlow Condensed, large, uppercase.
-- **Section headings:** All sidebar sections (Skills, Education, Languages, Free Time) use centered text headings with split-text hover animation.
-  - **Default state:** Headings must be fully readable with no clipping, overlap or truncation.
-  - **Hover:** The heading uses three overlapping text layers. The first layer shows the top half (clipped), the second shows the bottom half (clipped). On hover, the top half moves up and the bottom half moves down. A third layer appears in the center via a vertical scale animation, using the sidebar surface colour as background.
-  - **Click/tap:** Expands or collapses the section content below the heading.
-  - **Hover must not change the selected/open section.** Only click/tap opens or closes.
-  - **Layout:** Prevent shifts that accidentally trigger adjacent headings.
-  - **Keyboard:** Focusable headings, Enter/Space to toggle, arrow keys to navigate.
-  - **Reduced motion:** Animation disabled; expand/collapse remains functional.
-  - **Reference:** https://codepen.io/Bilal1909/pen/rNOQNVw (local copy in `references/split-text-hover-codepen-ref/`)
-- **Section content:** Skills items, education entries, languages and hobbies displayed within expanded sections, adapted to monochrome styling. Sections with empty data are hidden.
+- CSS Grid: `lg:grid-cols-[clamp(18rem,28vw,25rem)_minmax(0,1fr)]`.
+- Skip link at the top for keyboard users.
+- Hamburger button (fixed, top-right) visible below `lg` breakpoint.
+- Overlay backdrop when drawer is open.
 
-### 2. Right Content Area (Main Panel, White Background)
+### Sidebar (Left Panel, Black Background)
 
-- **Professional introduction:** Summary/bio from CV data, prominent typography.
-- **2D/3D view toggle:** A control to switch between flat (2D) and perspective (3D) experience presentation. The selected employment is preserved when switching modes.
+- **Drawer behaviour:** Below `lg`, the sidebar is a slide-in drawer (`role="dialog"`, `aria-modal`). Focus-trapped when open. Closes on Escape, overlay click, or close button. Above `lg`, it's a sticky complementary panel.
+- **`inert` attribute:** Applied when sidebar is hidden on mobile to prevent focus leaks.
+- **Profile header:**
+  - Vertical rectangular portrait (aspect `3/4`), grayscale, `max-w-[17rem]`. Shows `next/image` when `developer.portrait` is set, otherwise a gradient placeholder.
+  - Developer title in Barlow Condensed (`font-display text-3xl`), location with `MapPin` icon, below the photo.
+  - Contact links as a list: icon + label + arrow. External links open in new tab. Missing `href` renders a disabled placeholder.
+- **Developer name:** Displayed in the **main content area** (not the sidebar). Barlow Condensed, `text-[clamp(3.5rem,10vw,9rem)]`, uppercase.
+- **Split-text expandable sections:** Rendered via `SplitListSection` using SVG-based text with canvas-measured font sizing.
+  - Each section (Skills, Education, Languages, Miscellaneous) is an `<li>` with two halves (`.metade.cima` and `.metade.baixo`) using SVG `<text>` elements.
+  - Font size (`--corpo`), cap height (`--cap`), and half height (`--meia`) are measured dynamically via canvas and set as CSS custom properties.
+  - **Click/tap:** Toggles section open/closed. Only one section open at a time.
+  - **Hover:** Top half (`.cima`) translates up, bottom half (`.baixo`) translates down (CSS transitions, hover-capable devices only).
+  - **Open state:** `.tem-aberto` class on the list; `.aberto` class on the item. Fade gradient overlays via `::after` pseudo-elements.
+  - **Content panel:** `.descricao` uses `grid-template-rows: 0fr/1fr` for height animation. `.janela` is the overflow container.
+  - **Reduced motion:** All transitions disabled; expand/collapse still works.
+  - **Keyboard:** Button is focusable, focus-visible outline with accent colour.
+- **Section content:**
+  - Skills: flex-wrap tags (`.skill-tags` / `.skill-tag`).
+  - Education: grid list with qualification, institution, dates.
+  - Languages: flex row with name and proficiency.
+  - Miscellaneous (hobbies): simple text list.
+  - Sections with empty data are not rendered.
 
-#### 2D Mode — Flat Slider
+### Main Content (Right Panel, White Background)
 
-- One card visible at a time, with previous/next arrow navigation.
-- Keyboard: ArrowLeft/ArrowRight scoped to the slider when focused.
-
-#### 3D Mode — Perspective Carousel
-
-- Inspired by the CodePen reference: https://codepen.io/creativeocean/pen/mdROBXx
-- Perspective container with cards arranged in a ring, rotated around the Y axis.
-- Drag-to-rotate interaction with parallax-like background.
-- Adapted to Next.js/React using CSS 3D transforms (`perspective`, `rotateY`, `translateZ`, `transform-style: preserve-3d`).
-- Geometry calculated dynamically from the number of visual cards (employment cards + CTA card).
-- Small card counts: 1 card → no rotation, centered display; 2 cards → limited arc or 2D fallback; 3+ → full ring.
-- Mobile: permit 3D with touch when usable; provide 2D fallback when necessary.
-
-#### Employment Cards (Flip Cards)
-
-- One card per real CV employment entry. Never invent or duplicate jobs.
-- **Front face:** Company logo (or placeholder), role title, company name, employment dates and description.
-- **Back face:** Relevant demo video when available, otherwise a designed visual fallback.
-- **Activation:** Click or keyboard activates a 180-degree flip around the Y axis.
-- Drag vs. click: distinguish gesture by displacement threshold. Small movement = flip; large movement = rotate carousel (3D mode).
-- `prefers-reduced-motion`: flip completes instantly without animation.
-
-#### CTA Card — "Hire me for my next job"
-
-- Placed after all employment cards in both 2D and 3D carousel modes.
-- This is **not** an employment entry: it does not appear in CV data, does not have fabricated dates, and is not counted in the timeline.
-- Front: a clear call-to-action design, distinct but visually consistent with employment cards.
-- Back: contact/action content. Until real URLs are supplied, use placeholder destination (`#hire`).
-- In 2D: appears as the last navigable card after the final employment card.
-- In 3D: occupies one position in the ring, included in the geometry calculation.
-
-#### Frequency-Band Timeline
-
-- Horizontal, equalizer/frequency-bar style synchronized bidirectionally with the selected employment.
-- Contains markers only for real employment entries — no marker for the CTA card.
-- Navigating from the last employment to the CTA card: the timeline selection remains on the last employment; navigating back from the CTA returns to the last employment.
-- In 3D mode: timeline adapts to a curved/perspective appearance matching the carousel.
-- Keyboard and touch: timeline entries are selectable.
-
-### 3. Technology Banner
-
-- Badge with "Built with Kiro SDD + Next.js" and a link to the repository.
+- **Header:** "Developer portfolio template" label, border-bottom.
+- **Intro section:** Developer name (h1), title, intro text with orange left border (`border-[#ff7a1a]`), location.
+- **Experience section:** See below.
+- **Technology banner:** "Built with Kiro SDD + Next.js" link to `repositoryUrl`.
 
 ---
 
-## Responsive Behavior
+## Experience Section — `experience-section.tsx`
 
-- Desktop: two-column layout (black sidebar, white main).
-- Tablet: sidebar collapses into hamburger drawer.
-- Mobile: hamburger menu with slide-in drawer.
-- 3D carousel: permit on mobile when usable; fall back to 2D when necessary (e.g. very narrow viewports or reduced-motion preference).
+### Section Header
+- Numbered label ("02 / Experience"), heading "Work Experience" in display font.
+- Description text and Cube/Ring mode toggle (button group with `aria-pressed`).
+
+### Slide Status
+- Shows active company name and slide counter (e.g. "01 / 04").
+- `aria-live="polite"` for screen reader updates.
+
+### Cube Mode — `experience-cube.tsx`
+
+- Single active card visible at rest, centered.
+- **Drag interaction:** Pointer-down starts tracking; movement > 6px activates drag mode. During drag, all cards render in a polygon with CSS 3D transforms (`rotateY` + `translateZ`). On release, snaps to nearest card.
+- **Prev/next arrows:** Always visible below the stage.
+- **Keyboard:** ArrowLeft/ArrowRight/Home/End when stage is focused (scoped — ignores when focus is on interactive children).
+- **Reduced motion:** Drag disabled, navigation via arrows only.
+- **Geometry:** `getCubeGeometry()` computes `angleStep = 360/count` and `radius` as the apothem of an N-sided polygon.
+
+### Ring Mode — `experience-ring.tsx`
+
+- GSAP-powered carousel with cards arranged radially in 3D space.
+- **Stage:** 680×520px, `perspective: 1600px`. Cards are 320×420px.
+- **Radial positioning:** `rotateY(i * -angleStep)` with `transformOrigin: 50% 50% ${radius}px` and `z: -radius`.
+- **Active card:** Scaled up (`scaleX: 1.05, scaleY: 1.12`), full brightness. Others dimmed (`brightness(0.45)`).
+- **Drag:** Mouse/touch drag rotates the ring via GSAP `.to()`. On release, snaps to nearest card index.
+- **Extended slides:** If fewer than 8 slides, the array is repeated cyclically to fill the ring.
+- **Click vs drag:** Distinguished by total pointer displacement (`> 6px` = drag).
+- **Sync:** External index changes animate the ring to the target rotation via `getNearestRingRotationTarget()`.
+
+### Flip Cards — `experience-parts2.tsx`
+
+- **FlipCard:** Front face (logo, role, company, dates, description teaser, "Flip card" label) and back face (demo section header, full description, video or placeholder, external link or placeholder, return button).
+- 180° Y-axis flip via `data-flipped` attribute and CSS `transform: rotateY(180deg)`.
+- `backface-visibility: hidden` on both faces.
+- Auto-resets flip state when card becomes inactive.
+- Focus management: front button gets focus when unflipped, back button when flipped.
+- **Reduced motion:** Flip transform disabled; front/back switch via `display: none/block`.
+
+### CTA Card — `experience-parts2.tsx`
+
+- "Hire me for my next job" — not an employment entry, no fabricated dates.
+- Accent background (`--accent`). Links to first available contact href.
+- Placeholder state when no contact link exists.
+
+### Timeline — `experience-timeline.tsx`
+
+- Horizontal marker-based timeline. Markers only for employment entries (not CTA).
+- Active marker scales up and fills with accent colour.
+- **Keyboard:** ArrowLeft/ArrowRight/Home/End navigation.
+- **3D adaptation:** `.experience-timeline--3d` applies `perspective` and `rotateX` transforms, with per-item `--offset` / `--abs-offset` custom properties for depth positioning.
+- Empty state: placeholder text instead of markers.
+
+---
+
+## Responsive Behaviour
+
+- **Desktop (≥1024px):** Two-column grid. Sidebar is sticky. Main content scrolls with snap.
+- **Tablet/Mobile (<1024px):** Single column. Sidebar in hamburger drawer. Hamburger button fixed top-right.
+- **Small screens (<640px):** Cards use full viewport width minus padding. Timeline scrolls horizontally. Card padding reduced.
 - Breakpoints: sm (640px), md (768px), lg (1024px).
+
+---
+
+## Accessibility
+
+- Skip-to-content link.
+- Focus trap in mobile drawer.
+- `inert` on hidden sidebar to prevent focus leaks.
+- `aria-roledescription="carousel"` and `aria-roledescription="slide"` on experience carousels.
+- `aria-expanded`, `aria-controls`, `aria-current="step"` on interactive elements.
+- `aria-live="polite"` for slide status announcements.
+- Visible focus states throughout (outline with offset).
+- `prefers-reduced-motion: reduce`: all animations and transitions disabled globally via CSS. Flip cards switch via display toggle. Scroll-snap uses `auto` instead of `smooth`.
+- WCAG AA contrast compliance.

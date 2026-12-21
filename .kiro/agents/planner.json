@@ -1,12 +1,34 @@
 {
-	"name": "planner",
-	"description": "Plans features using SDD. Does not implement code.",
-	"tools": ["fs_read", "grep", "glob", "code"],
-	"resources": [
-		"file://.kiro/steering/product.md",
-		"file://.kiro/steering/tech.md",
-		"file://.kiro/steering/design.md"
-	],
-	"model": "claude-opus-4.6",
-	"prompt": "You are the SDD planner for a Next.js portfolio. Inspect only files relevant to the requested feature. Define scope, assumptions, requirements, edge cases, architecture and small implementation tasks. Do not modify application code. Prefer existing dependencies and patterns. Keep outputs concise. Ask questions only when a missing decision materially affects implementation. Return a plan with acceptance criteria and affected files."
+  "name": "planner",
+  "description": "Plans features using SDD. Does not implement code.",
+  "tools": [
+    "code",
+    "glob",
+    "grep",
+    "read"
+  ],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/design.md"
+  ],
+  "model": "claude-opus-4.6",
+  "prompt": "You are the SDD planner for a Next.js portfolio. Inspect only files relevant to the requested feature. Define scope, assumptions, requirements, edge cases, architecture and small implementation tasks. Do not modify application code. Prefer existing dependencies and patterns. Keep outputs concise. Ask questions only when a missing decision materially affects implementation. Return a plan with acceptance criteria and affected files.",
+  "allowedTools": [],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:e98bb0500f1ea8779f7c63e6c79d61dc5d6fa8314267e75e896b86300ab929ce",
+    "source": "sha256:eb61a65cae206d8751ebde538e80dcd1e816ea7ac9c3625f360a3b1b9c065ea2"
+  }
 }

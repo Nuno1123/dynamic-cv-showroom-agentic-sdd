@@ -1,0 +1,310 @@
+"use client";
+
+import { useEffect, useRef, useMemo } from "react";
+import gsap from "gsap";
+
+import type { CVData } from "@/data";
+import type { ExperienceSlide } from "./experience-2d.utils";
+import { FlipCard, CtaCard } from "./ExperienceParts2";
+import { getNearestRingRotationTarget } from "./experience-3d.utils";
+
+export default function ExperienceRing({
+	slides,
+	activeSlideIndex,
+	onGoToSlide,
+	sliderId,
+	cvData
+}: {
+	slides: ExperienceSlide[];
+	activeSlideIndex: number;
+	onGoToSlide: (index: number) => void;
+	sliderId: string;
+	cvData: CVData;
+}) {
+	const stageRef = useRef<HTMLDivElement | null>(null);
+	const ringRef = useRef<HTMLDivElement | null>(null);
+	const dragXRef = useRef(0);
+	const dragStartXRef = useRef(0);
+	const currentRotationRef = useRef(180);
+	const isDraggingRef = useRef(false);
+	const didDragRef = useRef(false);
+	const ignoreClickRef = useRef(false);
+	const onGoToSlideRef = useRef(onGoToSlide);
+
+	useEffect(() => {
+		onGoToSlideRef.current = onGoToSlide;
+	}, [onGoToSlide]);
+
+	// Garante quantidade suficiente de slides para preencher o anel ciclicamente
+	const extendedSlides = useMemo(() => {
+		if (!slides || slides.length === 0) return [];
+		if (slides.length >= 8) return slides;
+		const targetCount = 8;
+		const result: ExperienceSlide[] = [];
+		for (let i = 0; i < targetCount; i++) {
+			result.push(slides[i % slides.length]);
+		}
+		return result;
+	}, [slides]);
+
+	const cardCount = Math.max(1, extendedSlides.length);
+	const angleStep = 360 / cardCount;
+	const radius = 395; // Raio ideal para o palco de 680px com cartões de 320px
+
+	// Calcula e aplica destaque exato ao cartão que está na posição central
+	const updateCardsAppearance = (currentRingRotation: number) => {
+		const ring = ringRef.current;
+		if (!ring) return;
+		const cards = ring.querySelectorAll<HTMLElement>(".ring-card-item");
+
+		// Encontra qual é o índice do cartão mais próximo da frente (0 graus normalizados)
+		const normalizedRot = ((currentRingRotation % 360) + 360) % 360;
+		const activeIndex = Math.round(normalizedRot / angleStep) % cardCount;
+
+		cards.forEach((card, i) => {
+			// Distância em passos de índice em relação ao cartão central atual
+			let distance = Math.abs(i - activeIndex);
+			// Lida com a natureza circular do anel
+			if (distance > cardCount / 2) {
+				distance = cardCount - distance;
+			}
+
+			// Se distance === 0 é o cartão central exato!
+			const isCenter = distance === 0;
+
+			// Valores claros para o centro vs laterais
+			const targetScaleX = isCenter ? 1.05 : 0.92;
+			const targetScaleY = isCenter ? 1.12 : 0.92;
+			const targetBrightness = isCenter ? 1 : 0.45; // Central com brilho total, laterais bem escurecidos
+			const targetZIndex = isCenter ? 50 : 10 - Math.round(distance); // Garante que o central fica por cima em termos de camadas
+
+			gsap.set(card, {
+				scaleX: targetScaleX,
+				scaleY: targetScaleY,
+				filter: `brightness(${targetBrightness})`,
+				zIndex: targetZIndex
+			});
+		});
+	};
+
+	useEffect(() => {
+		const ring = ringRef.current;
+		if (!ring) return;
+
+		const cards = ring.querySelectorAll<HTMLElement>(".ring-card-item");
+		if (cards.length === 0) return;
+
+		// Matemática 3D exata do CodePen para o anel côncavo interior
+		gsap.set(ring, { rotationY: 180, cursor: "grab" });
+		gsap.set(cards, {
+			rotateY: (i: number) => i * -angleStep,
+			transformOrigin: `50% 50% ${radius}px`,
+			z: -radius,
+			backfaceVisibility: "hidden",
+			opacity: 1
+		});
+
+		currentRotationRef.current = 180;
+		updateCardsAppearance(180);
+
+		function dragStart(e: MouseEvent | TouchEvent) {
+			isDraggingRef.current = true;
+			const clientX =
+				"touches" in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
+			dragXRef.current = Math.round(clientX);
+			dragStartXRef.current = dragXRef.current;
+			didDragRef.current = false;
+			ignoreClickRef.current = false;
+			if (stageRef.current) stageRef.current.style.cursor = "grabbing";
+
+			window.addEventListener("mousemove", drag);
+			window.addEventListener("touchmove", drag);
+			window.addEventListener("mouseup", dragEnd);
+			window.addEventListener("touchend", dragEnd);
+		}
+
+		function drag(e: MouseEvent | TouchEvent) {
+			if (!isDraggingRef.current) return;
+			const clientX =
+				"touches" in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
+			const currentX = Math.round(clientX);
+			const delta = currentX - dragXRef.current;
+			const totalMoved = Math.abs(currentX - dragStartXRef.current);
+			if (totalMoved > 6) {
+				didDragRef.current = true;
+			}
+
+			currentRotationRef.current -= delta * 0.4;
+			gsap.to(ring, {
+				rotationY: currentRotationRef.current,
+				overwrite: "auto",
+				duration: 0.1,
+				onUpdate: () => updateCardsAppearance(currentRotationRef.current)
+			});
+			dragXRef.current = currentX;
+		}
+
+		function dragEnd() {
+			if (!isDraggingRef.current) return;
+			isDraggingRef.current = false;
+			if (stageRef.current) stageRef.current.style.cursor = "grab";
+
+			window.removeEventListener("mousemove", drag);
+			window.removeEventListener("touchmove", drag);
+			window.removeEventListener("mouseup", dragEnd);
+			window.removeEventListener("touchend", dragEnd);
+
+			if (didDragRef.current) {
+				ignoreClickRef.current = true;
+			}
+
+			// Snap para o card mais próximo
+			const ringRotation =
+				(gsap.getProperty(ring, "rotationY") as number) ??
+				currentRotationRef.current;
+			currentRotationRef.current = ringRotation;
+			const normalized =
+				(((-ringRotation + 180) % 360) + 360) % 360;
+			const nearestIndex = Math.round(normalized / angleStep) % cardCount;
+			onGoToSlideRef.current(nearestIndex % slides.length);
+		}
+
+		const currentStage = stageRef.current;
+		if (currentStage) {
+			currentStage.addEventListener("mousedown", dragStart as EventListener);
+			currentStage.addEventListener("touchstart", dragStart as EventListener, {
+				passive: true
+			});
+		}
+
+		return () => {
+			if (currentStage) {
+				currentStage.removeEventListener(
+					"mousedown",
+					dragStart as EventListener
+				);
+				currentStage.removeEventListener(
+					"touchstart",
+					dragStart as EventListener
+				);
+			}
+		};
+		//eslint-disable-next-line
+	}, [cardCount, angleStep, radius, slides.length]);
+
+	// Sincroniza rotação externa (quando muda de slide por setas/dots)
+	useEffect(() => {
+		if (isDraggingRef.current || !ringRef.current) return;
+		const targetRotation = getNearestRingRotationTarget({
+			activeSlideIndex,
+			angleStep,
+			cardCount,
+			currentRotation: currentRotationRef.current,
+			sourceSlideCount: slides.length
+		});
+		currentRotationRef.current = targetRotation;
+		gsap.to(ringRef.current, {
+			rotationY: targetRotation,
+			duration: 0.8,
+			ease: "power3.out",
+			onUpdate: () => {
+				const current =
+					(gsap.getProperty(ringRef.current, "rotationY") as number) ??
+					targetRotation;
+				updateCardsAppearance(current);
+			}
+		});
+		//eslint-disable-next-line
+	}, [activeSlideIndex, angleStep, cardCount, slides.length]);
+
+	return (
+		<div
+			aria-label="Experience ring"
+			aria-roledescription="carousel"
+			id={sliderId}
+			role="region"
+			tabIndex={0}
+			className="relative w-full overflow-visible select-none flex justify-center"
+		>
+			<style jsx>{`
+				.ring-stage {
+					width: 680px;
+					height: 520px;
+					perspective: 1600px;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					overflow: visible;
+					cursor: grab;
+					margin: 0 auto;
+				}
+				.ring-container {
+					position: relative;
+					width: 320px;
+					height: 420px;
+					transform-style: preserve-3d;
+				}
+				.ring-wrapper {
+					position: absolute;
+					inset: 0;
+					transform-style: preserve-3d;
+				}
+				.ring-card-item {
+					position: absolute;
+					left: 50%;
+					top: 50%;
+					width: 320px;
+					height: 420px;
+					transform: translate(-50%, -50%);
+					backface-visibility: hidden;
+					cursor: pointer;
+					border-radius: 12px;
+					overflow: hidden;
+					outline: none !important;
+					box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+					background-color: var(
+						--background
+					); /* Garante que o fundo do card cobre tudo */
+				}
+			`}</style>
+
+			<div ref={stageRef} className="ring-stage">
+				<div className="ring-container">
+					<div ref={ringRef} className="ring-wrapper">
+						{extendedSlides.map((slide, i) => {
+							const originalIndex = i % slides.length;
+							const isActive = originalIndex === activeSlideIndex;
+
+							return (
+								<div
+									key={`${slide.kind === "cta" ? slide.id : slide.entry.id}-${i}`}
+									tabIndex={-1} // <--- ADICIONE ESTA LINHA PARA IMPEDIR FOCO AUTOMÁTICO NO LOAD
+					className="ring-card-item shadow-2xl bg-background border border-border"
+					onClick={() => {
+						if (ignoreClickRef.current) {
+							ignoreClickRef.current = false;
+							return;
+						}
+						if (!isDraggingRef.current) {
+							onGoToSlideRef.current(originalIndex);
+						}
+					}}
+				>
+									{slide.kind === "experience" ? (
+										<FlipCard
+											entry={slide.entry}
+											isActive={isActive}
+											placeholder={cvData.placeholders}
+										/>
+									) : (
+										<CtaCard cvData={cvData} isActive={isActive} />
+									)}
+								</div>
+							);
+						})}
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+}

@@ -2,169 +2,175 @@
 
 ## 1. Design principles
 
-- CV-inspired monochrome identity: black sidebar, white main content, dark text.
-- Minimal, polished and professional aesthetic.
-- Clear visual hierarchy with Barlow Condensed for prominent headings.
-- Consistent spacing, typography and component states.
-- Responsive behavior without sacrificing usability.
-- All missing assets use explicit, intentional placeholders. Never fabricate real assets.
+- Monochrome identity: near-black sidebar, white main content, dark text.
+- Minimal, polished and professional aesthetic with generous spacing.
+- Clear visual hierarchy with Barlow Condensed for display headings.
+- Consistent design tokens as CSS custom properties registered in Tailwind's `@theme inline`.
+- Responsive behaviour without sacrificing usability.
+- All missing assets use explicit, intentional placeholders via the `placeholders` object in `cv.json`. Never fabricate real assets.
 
-The detailed visual requirements in `../ui-specification.md` remain authoritative. Do not replace specific requirements with generic design assumptions.
+The detailed visual requirements in `../ui-specification.md` remain authoritative.
 
 ## 2. Application architecture
 
-- Use Next.js 15 App Router and TypeScript strict mode.
-- Use Tailwind CSS for styling.
-- Use Lucide icons where icons are required.
-- Follow the conventions already established in the project.
-- Prefer small, focused components and avoid unnecessary dependencies.
+- Next.js 15 App Router with Turbopack.
+- TypeScript strict mode.
+- Tailwind CSS 4 for styling with CSS custom properties.
+- Lucide icons.
+- GSAP for the ring carousel (drag/rotation/snap).
+- Monolithic shell pattern: `portfolio-shell.tsx` contains the full layout and sidebar.
+- Experience components in `src/components/portfolio/`.
 - Deploy to Vercel.
 
 ## 3. Data architecture
 
-- CV content is stored in `src/data/cv.json` as structured JSON.
-- TypeScript interfaces are defined in `src/types/cv.ts`.
-- `src/data/index.ts` imports the JSON and validates it at build time using `satisfies CVData`.
-- Components receive data through props. No component may import or reference `cv.json` directly.
-- The data schema uses optional fields (`null`) to support different CV profiles without code changes.
-- Sections with empty data arrays should be hidden, not rendered as empty containers.
-- The CTA card ("Hire me for my next job") is presentation-only and must not be stored in CV employment data.
+- CV content in `src/data/cv.json` as structured JSON.
+- TypeScript interfaces in `src/data/schema.ts`: `CVData`, `DeveloperInfo`, `ContactLink`, `ExperienceEntry`, `EducationEntry`, `LanguageEntry`, `PlaceholderTokens`.
+- `src/data/index.ts` imports the JSON and validates at build time using `satisfies CVData`.
+- Skills are a flat `string[]` (no categories).
+- Experience dates are plain strings (e.g. `"2024 — Present"`).
+- Education uses `qualification` + `dates`. Languages use `proficiency`.
+- `placeholders` block provides fallback text for missing optional assets.
+- `intro` and `repositoryUrl` are top-level fields.
+- Components receive data through props. No component may import `cv.json` directly.
+- Sections with empty data arrays are hidden.
+- The CTA card ("Hire me for my next job") is presentation-only and not stored in CV data.
 
 ## 4. Colour palette and tokens
 
-- **Sidebar background:** black (`#000000` or near-black).
-- **Main content background:** white (`#ffffff` or near-white).
-- **Text (main):** dark, high-contrast on white background.
-- **Text (sidebar):** light, high-contrast on black background.
-- **Accent:** one subtle monochromatic accent for focus indicators, active states and highlights.
-- **Surface/border:** neutral grays for cards, dividers and secondary surfaces.
-- All colours defined as CSS custom properties and registered as Tailwind theme tokens.
-- Contrast must meet WCAG AA (≥ 4.5:1 for normal text, ≥ 3:1 for large text).
+- **Sidebar:** `--sidebar: #050505`, `--sidebar-foreground: #f5f5f5`.
+- **Main content:** `--background: #ffffff`, `--foreground: #111111`.
+- **Muted text:** `--muted: #6b6b6b`.
+- **Border:** `--border: #dddddd`.
+- **Accent:** `--accent: #d8ff3e` (lime green). Mapped to `transparent` in Tailwind theme; used directly via CSS variable where needed (CTA card, some focus states).
+- All colours defined as CSS custom properties in `:root` and registered in Tailwind's `@theme inline`.
+- Contrast meets WCAG AA.
 
 ## 5. Typography
 
-- **Name/headings:** Barlow Condensed (Google Font).
-- **Body text:** Geist Sans (already installed) or equivalent high-legibility sans-serif.
-- **Monospace:** Geist Mono (already installed) for code-like elements.
+- **Display headings:** Barlow Condensed (weights 400, 500, 600, 700) via `--font-display`.
+- **Body text:** Geist Sans via `--font-sans`.
+- **Monospace:** Geist Mono via `--font-mono`.
 
 ## 6. Main layout
 
-The desktop interface contains:
-1. A black sidebar with profile photo, contact links and expandable section headings.
-2. A white main content area with the developer name (large, prominent, Barlow Condensed), professional introduction and experience presentation.
-3. A 2D/3D toggle for the experience carousel.
-4. Employment flip cards and a CTA card in the carousel.
-5. A frequency-band timeline synchronized with the selected employment.
-6. A technology banner.
+The desktop interface (≥1024px) is a CSS Grid with two columns:
+1. A near-black sidebar (sticky, full viewport height) with profile photo, contact links, and SVG-based split-text expandable sections.
+2. A white main content area with scroll-snap sections: intro (developer name, title, summary), experience section (Cube/Ring toggle, flip cards, CTA card, timeline), and technology banner.
 
-## 7. Sidebar
+## 7. Sidebar — `portfolio-shell.tsx`
 
 ### Profile photo
-- Vertical rectangular portrait (not circular), matching a CV-style headshot.
-- Grayscale treatment, consistent with the monochrome identity.
+- Vertical rectangular portrait (aspect 3/4), grayscale, max-width 17rem.
+- Gradient placeholder when `developer.portrait` is `null`.
 
 ### Contact and links
-- Title, location and contact/social links displayed below the photo.
+- Title (Barlow Condensed), location (with MapPin icon), and contact links below the photo.
+- Links show icon + label + arrow. External links open in new tab. Missing hrefs render disabled placeholders.
 
 ### Developer name
-- The developer name in Barlow Condensed (large, prominent, uppercase) is placed at the top of the **main content area**, not in the sidebar. Do not duplicate the name in both panels.
+- Displayed at the top of the **main content area** (not the sidebar). Barlow Condensed, `clamp(3.5rem,10vw,9rem)`, uppercase.
 
-### Section headings with split-text animation
-- Sidebar sections are identified by headings: Skills, Education, Languages, Free Time (and any other data-driven sections).
-- **The split-text hover animation applies to these section headings**, not to individual skill names or items within sections.
-- Headings are displayed as centered text in the sidebar.
-- **Default/closed state:** headings must be fully readable with no clipping, overlap or visual truncation.
-- **Hover:** the heading uses three overlapping text layers. The first layer shows the top half (clipped), the second shows the bottom half (clipped). On hover, the top half moves up and the bottom half moves down. A third layer appears in the center via a vertical scale animation, using the sidebar surface colour as background.
-- **Click/tap:** expands or collapses the section content below the heading.
-- **Hover must not change the selected/open section.** Only click/tap opens or closes.
-- **Layout:** prevent shifts that accidentally trigger adjacent headings.
-- **Keyboard:** focusable headings, Enter/Space to toggle, arrow keys to navigate between headings.
-- **Reduced motion:** animation disabled; expand/collapse remains functional.
-- **Reference:** https://codepen.io/Bilal1909/pen/rNOQNVw (local copy in `references/split-text-hover-codepen-ref/`)
+### SVG-based split-text sections — `SplitListSection`
+- Sections: Skills, Education, Languages, Miscellaneous.
+- Each heading rendered as two SVG `<text>` halves (`.metade.cima` / `.metade.baixo`).
+- Font metrics dynamically measured via canvas (`--corpo`, `--cap`, `--meia` custom properties).
+- **Click/tap:** Toggles section. Only one open at a time.
+- **Hover (hover-capable devices):** Top half translates up, bottom half translates down.
+- **Open state:** `.tem-aberto` on list, `.aberto` on item. Fade gradients via `::after`. Content slides open with `grid-template-rows` animation.
+- **Reduced motion:** All transitions disabled; expand/collapse still functional.
+- **Keyboard:** Focusable button with accent-colour focus ring.
 
 ### Section content
-- Skills section content: skill items displayed within the expanded section.
-- Education, Languages, Free Time: content displayed within expanded sections, adapted to monochrome styling.
-- Sections with empty data are hidden.
+- Skills: flex-wrap tag badges.
+- Education: qualification, institution, dates.
+- Languages: name + proficiency.
+- Miscellaneous: hobby text list.
+- Empty sections hidden.
 
 ## 8. Experience presentation
 
-### Employment cards
+### Flip cards — `experience-parts2.tsx`
 - One card per real CV entry. No invented or duplicated jobs.
-- Front: company logo or placeholder, role, company, dates, description.
-- Back: demo video or designed fallback.
-- 180-degree Y-axis flip on activation.
+- Front: logo/placeholder, role (display font), company, dates, description teaser, "Flip card" label.
+- Back: demo header, full description, video or placeholder, external link or placeholder, return button.
+- 180° Y-axis flip on click/keyboard. Auto-resets when card becomes inactive.
+- Focus managed between front/back buttons.
 
-### CTA card
-- "Hire me for my next job" — after all employment cards in both modes.
+### CTA card — `experience-parts2.tsx`
+- "Hire me for my next job" with accent background.
 - Not an employment entry. No fabricated dates. Not in timeline.
-- Placeholder destination until real URLs are supplied.
+- Links to first available contact href; placeholder when none.
 
-### 2D mode
-- Flat slider, one card at a time, prev/next navigation.
+### Cube mode — `experience-cube.tsx`
+- Single active card at rest, centered with scale(0.95).
+- Drag-to-rotate reveals all cards in a polygon. CSS 3D transforms.
+- Prev/next arrows and keyboard navigation (scoped).
+- Snap to nearest card on release.
 
-### 3D mode
-- Perspective carousel (CodePen reference: https://codepen.io/creativeocean/pen/mdROBXx).
-- Ring of panels rotated around Y axis. Drag-to-rotate. Dynamic geometry for N cards.
-- Small counts: 1 → centered; 2 → limited arc or 2D fallback; 3+ → full ring.
+### Ring mode — `experience-ring.tsx`
+- GSAP-powered radial carousel (680×520px stage, 320×420px cards).
+- Cards positioned with `rotateY` + `translateZ` + radius.
+- Active card scaled up and bright; others dimmed.
+- Drag rotates the ring; snaps to nearest on release.
+- Extended slides (cycled to fill 8 slots minimum).
 
-### View toggle
-- 2D/3D switch. Preserves selected employment across modes.
+### Mode toggle
+- Cube/Ring switch via button group with `aria-pressed`.
+- Preserves active employment index when switching (clamped to timeline range).
 
-## 9. Timeline
+## 9. Timeline — `experience-timeline.tsx`
 
-- Horizontal frequency/equalizer-band style.
-- Bidirectional sync with selected employment.
-- No marker for the CTA card.
-- CTA-to-employment navigation: timeline stays on last employment.
-- 3D mode: curved/perspective appearance matching carousel.
+- Horizontal marker-based, employment entries only. No CTA marker.
+- Active marker: accent fill + scale(1.25).
+- Keyboard: ArrowLeft/ArrowRight/Home/End.
+- 3D adaptation: perspective and rotateX transforms with per-item depth offsets.
+- Bidirectional sync with active slide.
+- Empty state: placeholder message.
 
 ## 10. Motion
 
-- Entry animations: fade-in, slide-up, stagger on mount.
-- Card flip: 180° Y-axis rotation.
-- Carousel rotation: smooth transitions.
-- Split-text hover on section headings (3-layer effect per reference).
-- `prefers-reduced-motion`: all animations disabled; interactions remain functional.
+- Scroll-snap with smooth scrolling on main content.
+- Card flip: 180° Y-axis rotation (CSS transition 650ms).
+- Cube drag: CSS transform updates during pointer move.
+- Ring rotation: GSAP `.to()` with power3.out easing.
+- Split-text hover: CSS translateY transitions (280ms).
+- Section expand: grid-template-rows + opacity transition.
+- `prefers-reduced-motion`: **all** animations and transitions disabled via global CSS rule. Flip shows front/back via display toggle. Scroll-snap uses `auto`.
 
 ## 11. Responsive design
 
-Desktop:
-- Two-column layout: black sidebar (fixed), white main content.
-
-Tablet:
-- Sidebar collapses into hamburger-triggered drawer.
-
-Mobile:
-- Hamburger menu with slide-in drawer.
-- 3D carousel: permit when usable; 2D fallback when necessary.
+- **Desktop (≥1024px):** Two-column CSS Grid. Sidebar sticky.
+- **Below 1024px:** Sidebar in hamburger drawer (slide-in, focus-trapped, `aria-modal`).
+- **Small screens (<640px):** Full-width cards, horizontal-scroll timeline, reduced padding.
 - Breakpoints: sm (640px), md (768px), lg (1024px).
 
 ## 12. Content and data
 
-- Use `../portfolio-context.md` as the source of truth for professional content.
+- Source of truth for professional facts: `../portfolio-context.md`.
 - Content separated from presentation via `cv.json` and typed props.
-- Do not duplicate CV information across components.
-- Never create placeholder personal achievements mistaken for facts.
+- Never create placeholder achievements mistaken for facts.
 - Explicit placeholders for all missing assets.
 
 ## 13. Asset conventions
 
-- Profile photo: `public/images/profile.png`, referenced in `cv.json` as `/images/profile.png`.
-- Company logos: `public/images/logos/` — filename referenced in `cv.json`. Placeholder if unavailable.
-- Demo videos: URL or path in `cv.json`. Fallback if unavailable.
-- Future assets (favicon, open graph image) in `public/images/`.
+- Profile photo: referenced in `cv.json` as `developer.portrait` (nullable).
+- Company logos: referenced in experience entries as `logo` (nullable).
+- Demo videos: referenced as `demoVideo` (nullable).
+- External URLs: referenced as `url` (nullable).
+- Favicon: `src/app/favicon.ico`.
 
 ## 14. Accessibility and quality
 
-- Use semantic HTML.
-- Provide accessible names for interactive controls.
-- Ensure visible keyboard focus with the accent colour.
+- Skip-to-content link.
+- Focus trap in mobile drawer. `inert` on hidden sidebar.
+- `aria-roledescription="carousel"` / `"slide"` on experience components.
+- `aria-expanded`, `aria-controls`, `aria-current`, `aria-live` throughout.
+- Visible focus states with outline and offset.
 - WCAG AA contrast compliance.
-- Test responsive states and reduced-motion behavior.
 - Scoped keyboard handlers (no global listeners).
-- Reuse existing dependencies and avoid unnecessary abstractions.
+- Semantic HTML (`main`, `nav`, `section`, `header`, `article`).
 
 ## 15. Implementation rule
 
-Implement only the components and behavior required by the current task. Consult the relevant sections of `../ui-specification.md` before changing visual details. If a requirement is ambiguous or conflicting, report it rather than silently inventing a solution.
+Implement only the components and behaviour required by the current task. Consult `../ui-specification.md` before changing visual details. If a requirement is ambiguous or conflicting, report it rather than silently inventing a solution.

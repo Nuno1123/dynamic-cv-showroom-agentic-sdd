@@ -1,37 +1,636 @@
 @import "tailwindcss";
 
 :root {
-  --sidebar-bg: #000000;
-  --sidebar-text: #e5e5e5;
-  --sidebar-muted: #8a8a8a;
-  --main-bg: #ffffff;
-  --main-text: #1a1a1a;
-  --main-muted: #6b6b6b;
-  --accent: #444444;
-  --surface: #f5f5f5;
-  --border: #d4d4d4;
-  --sidebar-border: #2a2a2a;
-  --sidebar-surface: #111111;
+	--background: #ffffff;
+	--foreground: #111111;
+	--sidebar: #050505;
+	--sidebar-foreground: #f5f5f5;
+	--muted: #6b6b6b;
+	--border: #dddddd;
+	--accent: #d8ff3e;
 }
 
 @theme inline {
-  --color-sidebar-bg: var(--sidebar-bg);
-  --color-sidebar-text: var(--sidebar-text);
-  --color-sidebar-muted: var(--sidebar-muted);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-surface: var(--sidebar-surface);
-  --color-main-bg: var(--main-bg);
-  --color-main-text: var(--main-text);
-  --color-main-muted: var(--main-muted);
-  --color-accent: var(--accent);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-barlow-condensed);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-muted: var(--muted);
+	--color-border: var(--border);
+	--color-accent: transparent;
+	--font-sans: var(--font-geist-sans);
+	--font-mono: var(--font-geist-mono);
+	--font-display: var(--font-barlow-condensed);
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html {
+	min-height: 100%;
 }
 
 body {
-  background: var(--main-bg);
-  color: var(--main-text);
+	min-height: 100vh;
+	background: var(--background);
+	color: var(--foreground);
+	font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+button,
+a {
+	-webkit-tap-highlight-color: transparent;
+}
+
+.portfolio-skip-link {
+	position: fixed;
+	top: 1rem;
+	left: 1rem;
+	z-index: 60;
+	display: block;
+	width: max-content;
+	max-width: calc(100vw - 2rem);
+	clip-path: inset(50%);
+}
+
+.portfolio-skip-link:focus {
+	clip-path: inset(0);
+}
+
+.split-heading {
+	position: relative;
+	display: inline-block;
+	isolation: isolate;
+	line-height: 0.9;
+}
+
+.split-heading__layer {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	white-space: nowrap;
+	transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.split-heading__layer--base {
+	position: relative;
+}
+
+.split-heading__layer--top {
+	clip-path: inset(0 0 50%);
+}
+
+.split-heading__layer--bottom {
+	clip-path: inset(50% 0 0);
+}
+
+.split-heading-button:hover .split-heading__layer--top,
+.split-heading-button:focus-visible .split-heading__layer--top {
+	transform: translateY(-0.12em);
+}
+
+.split-heading-button:hover .split-heading__layer--bottom,
+.split-heading-button:focus-visible .split-heading__layer--bottom {
+	transform: translateY(0.12em);
+}
+
+.skills {
+	--duracao: 980ms;
+	--curva: ease;
+	--fade-len: clamp(100px, 16vh, 200px);
+	--margem: clamp(8px, 2.2vw, 20px);
+	--corpo: 72px;
+	--cap: 52px;
+	--meia: 34px;
+	--subida: 0px;
+	--folga: 0px;
+	list-style: none;
+	min-width: 0;
+	padding-block: var(--folga);
+	position: relative;
+	isolation: isolate;
+	transition: transform var(--duracao) var(--curva);
+}
+
+.skills.tem-aberto {
+	transform: translateY(calc(var(--subida) * -1));
+}
+
+.skills::after {
+	position: absolute;
+	inset: calc(var(--subida) * -1) calc(var(--margem) * -0.45)
+		calc(var(--subida) * -1);
+	opacity: 0;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(
+			180deg,
+			transparent 0%,
+			color-mix(in srgb, var(--sidebar) 12%, transparent) calc(var(--fade-len) * 0.3),
+			color-mix(in srgb, var(--sidebar) 45%, transparent) calc(var(--fade-len) * 0.62),
+			var(--sidebar) var(--fade-len),
+			var(--sidebar) calc(100% - var(--fade-len)),
+			color-mix(in srgb, var(--sidebar) 45%, transparent)
+				calc(100% - (var(--fade-len) * 0.62)),
+			color-mix(in srgb, var(--sidebar) 12%, transparent)
+				calc(100% - (var(--fade-len) * 0.3)),
+			transparent 100%
+		);
+	transition: opacity var(--duracao) var(--curva);
+	z-index: 0;
+}
+
+.skills.tem-aberto::after {
+	opacity: 1;
+}
+
+.skills > li {
+	position: relative;
+	z-index: 1;
+}
+
+.metade {
+	display: block;
+	width: 100%;
+	height: var(--meia);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: opacity 360ms ease, transform 320ms ease;
+}
+
+.metade svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	fill: currentcolor;
+	font-family:
+		var(--font-barlow-condensed), "Avenir Next", Avenir, "Segoe UI", system-ui,
+		sans-serif;
+	font-size: var(--corpo);
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.015em;
+}
+
+.cima text {
+	transform: translateY(calc(var(--meia) + var(--cap) / 2));
+}
+
+.baixo text {
+	transform: translateY(calc(var(--cap) / 2));
+}
+
+
+.tem-aberto li:not(.aberto) .metade {
+	opacity: 0.42;
+}
+
+.tem-aberto li:not(.aberto):hover .metade {
+	opacity: 1;
+}
+
+@media (hover: hover) {
+	.skills li:not(.aberto):hover .cima {
+		transform: translateY(-3px);
+	}
+
+	.skills li:not(.aberto):hover .baixo {
+		transform: translateY(3px);
+	}
+}
+
+.cima:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.descricao {
+	display: grid;
+	grid-template-rows: 0fr;
+	visibility: hidden;
+	position: relative;
+	isolation: isolate;
+	opacity: 0;
+	transition:
+		grid-template-rows var(--duracao) var(--curva),
+		visibility 0s linear var(--duracao),
+		opacity var(--duracao) var(--curva);
+}
+
+.descricao::before {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(
+			180deg,
+			transparent 0%,
+			color-mix(in srgb, var(--sidebar) 14%, transparent) calc(var(--fade-len) * 0.28),
+			color-mix(in srgb, var(--sidebar) 50%, transparent) calc(var(--fade-len) * 0.64),
+			var(--sidebar) var(--fade-len),
+			var(--sidebar) calc(100% - var(--fade-len)),
+			color-mix(in srgb, var(--sidebar) 50%, transparent)
+				calc(100% - (var(--fade-len) * 0.64)),
+			color-mix(in srgb, var(--sidebar) 14%, transparent)
+				calc(100% - (var(--fade-len) * 0.28)),
+			transparent 100%
+		);
+	transition: opacity var(--duracao) var(--curva);
+}
+
+.aberto .descricao {
+	grid-template-rows: 1fr;
+	visibility: visible;
+	opacity: 1;
+	transition-delay: 0s;
+}
+
+.aberto .descricao::before {
+	opacity: 1;
+}
+
+.janela {
+	display: flex;
+	align-items: flex-start;
+	min-height: 0;
+	overflow: hidden;
+	position: relative;
+	z-index: 1;
+}
+
+.split-list__panel {
+	width: 100%;
+	max-width: 100%;
+	margin: 0;
+	padding: clamp(14px, 2.8vh, 26px) 0;
+	font-size: clamp(1.02rem, 0.96rem + 0.3vw, 1.2rem);
+	line-height: 1.5;
+}
+
+.skill-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.skill-tag {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid rgb(245 245 245 / 0.35);
+	padding: 0.18rem 0.45rem;
+	font-size: 0.7rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: rgb(245 245 245 / 0.85);
+	background: rgb(245 245 245 / 0.06);
+}
+
+.experience-slider-viewport {
+	min-height: clamp(31rem, 58vw, 42rem);
+	overflow: hidden;
+	touch-action: pan-y;
+}
+
+.experience-3d-view {
+	min-width: 0;
+}
+
+.experience-carousel-3d {
+	min-width: 0;
+	touch-action: pan-y;
+}
+
+.experience-carousel-3d[data-layout="ring"] {
+	cursor: grab;
+}
+
+.experience-carousel-3d--dragging {
+	cursor: grabbing;
+}
+
+.experience-carousel-3d button,
+.experience-carousel-3d a {
+	cursor: pointer;
+}
+
+.experience-carousel-3d__stage {
+	position: relative;
+	min-height: clamp(31rem, 58vw, 42rem);
+	overflow: visible !important; /* Impede que o browser corte as arestas que saem para fora */
+	perspective: 1400px;
+	transform-style: preserve-3d;
+}
+
+/* Tilt entire ring stage for ring variant */
+.experience-carousel-3d--ring .experience-carousel-3d__stage {
+	transform: rotateX(-16deg);
+	transform-origin: center top;
+}
+
+.experience-carousel-3d--center .experience-carousel-3d__stage,
+.experience-carousel-3d--single .experience-carousel-3d__stage {
+	display: flex;
+	align-items: stretch;
+	justify-content: center;
+}
+
+.experience-carousel-3d--center .experience-card-stage,
+.experience-carousel-3d--single .experience-card-stage {
+	width: 100%;
+}
+
+.experience-carousel-3d__card {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	/* Default card size: large square-like for cube face */
+	width: min(82vw, 42rem);
+	height: clamp(31rem, 58vw, 42rem);
+	transform-style: preserve-3d;
+	transform-origin: center center;
+	transition:
+		transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 320ms ease;
+	will-change: transform, opacity;
+}
+
+.experience-carousel-3d__card[data-active="false"] {
+	pointer-events: none;
+}
+
+.experience-carousel-3d__card > .experience-card-stage {
+	height: 100%;
+}
+
+.experience-carousel-3d--dragging .experience-carousel-3d__card {
+	cursor: grabbing;
+	transition: none;
+}
+
+.experience-carousel-3d__single-cta {
+	margin-top: 1.5rem;
+}
+
+.experience-carousel-3d__single-cta .experience-card-stage {
+	min-height: clamp(20rem, 42vw, 30rem);
+}
+
+.experience-card-stage {
+	min-height: clamp(31rem, 58vw, 42rem);
+	perspective: 1400px;
+}
+
+/* Ring variant uses narrower vertical cards to mimic CodePen */
+.experience-carousel-3d--ring .experience-carousel-3d__card {
+	width: min(28vw, 16rem);
+	height: clamp(26rem, 36vw, 30rem);
+}
+
+.experience-card {
+	position: relative;
+	height: 100%;
+	min-height: inherit;
+	transform-style: preserve-3d;
+	transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.experience-card[data-flipped="true"] {
+	transform: rotateY(180deg);
+}
+
+.experience-card__face {
+	position: absolute;
+	inset: 0;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+
+.experience-card__face--front {
+	border: 1px solid var(--border);
+	background: #f7f7f7;
+	padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.experience-card__face--back {
+	transform: rotateY(180deg);
+	border: 1px solid var(--foreground);
+	background: var(--foreground);
+	color: var(--background);
+	padding: clamp(1.25rem, 4vw, 3rem);
+	pointer-events: none;
+}
+
+.experience-card__face--back :where(a, button):focus-visible {
+	outline-color: var(--accent);
+	box-shadow: none;
+}
+
+.experience-card__face h3,
+.experience-cta-card h3 {
+	overflow-wrap: anywhere;
+}
+
+.experience-card[data-flipped="true"] .experience-card__face--back {
+	pointer-events: auto;
+}
+
+.experience-cta-card {
+	min-height: inherit;
+	border: 1px solid var(--accent);
+	background: var(--accent);
+	padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.experience-timeline {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  padding-top: 1rem;
+}
+
+/* 3D curved timeline styling used when carousel is in ring mode */
+.experience-timeline--3d .experience-timeline {
+  transform-style: preserve-3d;
+  perspective: 1000px;
+  transform: rotateX(-12deg) translateZ(0);
+  gap: 1rem;
+  justify-content: center;
+}
+
+.experience-timeline--3d .experience-timeline__item {
+  --offset: 0; /* provided inline via style */
+  --abs-offset: 0; /* provided inline via style */
+  transform: translateZ(calc(var(--offset) * -12px)) translateY(calc(var(--abs-offset) * 4px));
+  transition: transform 420ms cubic-bezier(0.22,1,0.36,1), opacity 320ms ease;
+}
+
+.experience-timeline--3d .experience-timeline__item .experience-timeline__marker {
+  transform: translateZ(20px);
+}
+
+.experience-timeline::before {
+	position: absolute;
+	top: 1.35rem;
+	right: 0;
+	left: 0;
+	height: 1px;
+	background: var(--border);
+	content: "";
+}
+
+.experience-timeline__item {
+	position: relative;
+	min-width: 0;
+	flex: 1 1 0%;
+}
+
+.experience-timeline__marker {
+	position: relative;
+	z-index: 1;
+	display: block;
+	width: 0.75rem;
+	height: 0.75rem;
+	border: 2px solid var(--foreground);
+	border-radius: 999px;
+	background: var(--background);
+	transition:
+		background-color 180ms ease,
+		transform 180ms ease;
+}
+
+.group:hover .experience-timeline__marker,
+.group:focus-visible .experience-timeline__marker,
+.experience-timeline__marker--active {
+	background: var(--accent);
+	transform: scale(1.25);
+}
+
+.experience-timeline--3d .experience-timeline {
+	transform: perspective(900px) rotateX(12deg);
+	transform-origin: center top;
+}
+
+.experience-timeline--3d .experience-timeline::before {
+	border-radius: 50%;
+	transform: scaleY(1.8);
+}
+
+@media (max-width: 639px) {
+	.experience-carousel-3d__card {
+		width: min(calc(100vw - 3rem), 42rem);
+	}
+
+	.experience-card__face--front,
+	.experience-card__face--back,
+	.experience-cta-card {
+		padding: clamp(1rem, 4vw, 1.5rem);
+	}
+
+	.experience-timeline {
+		gap: 0.5rem;
+		overflow-x: auto;
+		padding-bottom: 0.5rem;
+		scrollbar-width: thin;
+	}
+
+	.experience-timeline__item {
+		flex: 0 0 min(36vw, 8rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition: none !important;
+		transition-duration: 0.01ms !important;
+	}
+
+	.split-heading-button:hover .split-heading__layer--top,
+	.split-heading-button:focus-visible .split-heading__layer--top,
+	.split-heading-button:hover .split-heading__layer--bottom,
+	.split-heading-button:focus-visible .split-heading__layer--bottom {
+		transform: none;
+	}
+
+	.skills,
+	.skills.tem-aberto,
+	.descricao {
+		transform: none;
+		transition: none;
+	}
+
+	.experience-card {
+		transition: none;
+	}
+
+	.experience-card[data-flipped="true"] {
+		transform: none;
+	}
+
+	.experience-card__face--back {
+		display: none;
+		transform: none;
+	}
+
+	.experience-card[data-flipped="true"] .experience-card__face--front {
+		display: none;
+	}
+
+	.experience-card[data-flipped="true"] .experience-card__face--back {
+		display: block;
+	}
+
+	.experience-carousel-3d__card {
+		transition: none;
+		will-change: auto;
+	}
+
+	.experience-timeline--3d .experience-timeline,
+	.experience-timeline--3d .experience-timeline::before {
+		transform: none;
+	}
+
+	.experience-timeline__marker {
+		transition: none;
+	}
+	/* Disable smooth scrolling for reduced motion users */
+	#main-content {
+		scroll-behavior: auto !important;
+	}
+}
+
+/* Scroll-snap one-page behavior */
+#main-content {
+	height: 100vh;
+	overflow-y: auto;
+	scroll-snap-type: y mandatory;
+	scroll-behavior: smooth;
+	-webkit-overflow-scrolling: touch;
+}
+
+#main-content .snap-section {
+	scroll-snap-align: start;
+	min-height: 100vh;
+	display: block;
 }
