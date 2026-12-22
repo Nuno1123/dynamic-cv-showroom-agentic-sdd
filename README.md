@@ -1,124 +1,126 @@
 # 🚀 Nuno Monteiro — Dynamic Developer CV & Showcase
 
-Portefólio profissional interativo desenvolvido com **Next.js, TypeScript e Tailwind CSS**, concebido para apresentar a minha experiência, competências técnicas e percurso profissional.
+Interactive professional portfolio built with **Next.js, TypeScript, and Tailwind CSS**, designed to showcase my experience, technical skills, and career path.
 
-O projeto utiliza **Spec-Driven Development (SDD)** com o objetivo de separar os requisitos, as decisões de arquitetura e a especificação da interface da implementação do código.
+The project uses **Spec-Driven Development (SDD)** to separate requirements, architecture decisions, and interface specifications from code implementation.
 
-É também uma experiência prática de **AI-Assisted Software Engineering**, explorando agentes personalizados, gestão de contexto e fluxos de trabalho estruturados com Kiro.
+It is also a practical experiment in **AI-Assisted Software Engineering**, exploring custom agents, context management, and structured workflows with Kiro.
 
 ---
 
-## 🎯 Objetivos do Projeto
+## 🎯 Project Goals
 
-- Criar um portefólio moderno, responsivo e interativo.
-- Apresentar o meu percurso profissional e competências de forma clara.
-- Aplicar princípios de arquitetura frontend e desenvolvimento com TypeScript.
-- Utilizar especificações como fonte de verdade durante a implementação.
-- Explorar agentes de IA especializados em planeamento, desenvolvimento e revisão.
-- Reduzir a duplicação de contexto e melhorar a consistência das alterações geradas por IA.
-- Documentar as decisões técnicas e o processo de desenvolvimento.
+* Create a modern, responsive, and interactive portfolio.
+* Present my career path and skills clearly.
+* Apply frontend architecture principles and TypeScript development best practices.
+* Use specifications as the source of truth during implementation.
+* Explore specialized AI agents for planning, development, and review.
+* Reduce context duplication and improve the consistency of AI-generated changes.
+* Document technical decisions and the development process.
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Categoria | Tecnologia |
-|---|---|
+| Category | Technology |
+| --- | --- |
 | Framework | Next.js — App Router |
-| Linguagem | TypeScript |
-| Estilização | Tailwind CSS |
-| Ícones | Lucide |
-| Desenvolvimento assistido por IA | Kiro CLI |
-| Ambiente de desenvolvimento | Visual Studio Code |
-| Controlo de versões | Git e GitHub |
-| Deploy previsto | Vercel |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| Icons | Lucide |
+| AI-Assisted Development | Kiro CLI |
+| Development Environment | Visual Studio Code |
+| Version Control | Git and GitHub |
+| Planned Deployment | Vercel |
 
 ---
 
 ## 🧠 Spec-Driven Development (SDD)
 
-O projeto organiza o contexto e as decisões técnicas em ficheiros Markdown dentro da pasta `.kiro/`.
+The project organizes context and technical decisions in Markdown files inside the `.kiro/` folder.
 
-As especificações orientam o desenvolvimento e ajudam a manter consistência entre diferentes tarefas e agentes.
+The specifications guide development and help maintain consistency across different tasks and agents.
 
-### Documentação do projeto `.kiro/specs`
+### Project Documentation `.kiro/specs`
 
-- `portfolio-context.md` — contexto do projeto e informação profissional utilizada no portefólio.
-- `technical-architecture.md` — arquitetura técnica, tecnologias, restrições e regras de implementação.
-- `ui-specification.md` — especificação visual, componentes e comportamento da interface.
+* `portfolio-context.md` — project context and professional information used in the portfolio.
+* `technical-architecture.md` — technical architecture, technologies, constraints, and implementation rules.
+* `ui-specification.md` — visual specification, components, and interface behavior.
 
 ### Steering
 
-A pasta `.kiro/steering/` contém orientações transversais ao projeto:
+The `.kiro/steering/` folder contains cross-cutting project guidelines:
 
-- `product.md` — objetivos, utilizadores e âmbito do produto.
-- `tech.md` — tecnologias e convenções técnicas.
-- `design.md` — princípios visuais e regras de interface.
+* `product.md` — goals, users, and product scope.
+* `tech.md` — technologies and technical conventions.
+* `design.md` — visual principles and interface rules.
 
-Estas orientações complementam as especificações e ajudam os agentes a tomar decisões coerentes.
+These guidelines complement the specifications and help agents make coherent decisions.
 
 ---
 
-## 🤖 Agentes personalizados
+## 🤖 Custom Agents
 
-Os agentes personalizados são definidos em `.kiro/agents/` e utilizados através do Kiro CLI.
+Custom agents are defined in `.kiro/agents/` and used via Kiro CLI.
 
-| Agente | Responsabilidade |
-|---|---|
-| `planner` | Analisar requisitos, planear tarefas e definir a sequência de implementação. |
-| `ui-developer` | Implementar componentes visuais, layouts, animações e comportamento responsivo. |
-| `implementer` | Desenvolver funcionalidades e integrar os componentes do projeto. |
-| `reviewer` | Rever alterações, identificar problemas e verificar a conformidade com os requisitos. |
+| Agent | Responsibility |
+| --- | --- |
+| `planner` | Analyze requirements, plan tasks, and define the implementation sequence. |
+| `ui-developer` | Implement visual components, layouts, animations, and responsive behavior. |
+| `implementer` | Develop features and integrate project components. |
+| `reviewer` | Review changes, identify issues, and verify compliance with requirements. |
 
-### Exemplos de utilização
+### Usage Examples
 
-Listar os agentes disponíveis:
+List available agents:
 
 ```bash
 kiro-cli agent list
+
 ```
 
-Iniciar uma sessão com um agente:
+Start a session with an agent:
 
 ```bash
 kiro-cli --agent planner
 kiro-cli --agent ui-developer
 kiro-cli --agent implementer
 kiro-cli --agent reviewer
+
 ```
 
-### Fluxo de trabalho
+### Workflow
 
-1. **Planear:** analisar a tarefa e definir os critérios de aceitação.
-2. **Implementar:** desenvolver a funcionalidade com o agente adequado.
-3. **Rever:** verificar qualidade, acessibilidade, consistência e possíveis regressões.
-4. **Validar:** executar os testes e verificações disponíveis.
-5. **Documentar:** atualizar as especificações quando as decisões do projeto mudarem.
+1. **Plan:** analyze the task and define acceptance criteria.
+2. **Implement:** develop the feature with the appropriate agent.
+3. **Review:** check quality, accessibility, consistency, and potential regressions.
+4. **Validate:** run available tests and checks.
+5. **Document:** update specifications when project decisions change.
 
-Os agentes são ferramentas especializadas de apoio ao desenvolvimento; as alterações devem ser verificadas antes de serem integradas.
-
----
-
-## 🎨 Conceito da interface
-
-A experiência visual segue uma abordagem minimalista e escura, com foco na legibilidade e na apresentação do percurso profissional.
-
-Elementos previstos na especificação:
-
-- Sidebar com secções expansíveis.
-- Competências, formação, idiomas e interesses pessoais.
-- Apresentação do perfil profissional.
-- Slider de experiências profissionais.
-- Timeline sincronizada com as experiências.
-- Animações subtis de entrada e transição.
-- Identidade visual consistente entre componentes.
-- Adaptação a dispositivos móveis.
-
-O comportamento e o âmbito final da interface serão validados durante a implementação.
+Agents are specialized tools to support development; changes must be reviewed before being merged.
 
 ---
 
-## 📁 Estrutura do projeto
+## 🎨 Interface Concept
+
+The visual experience follows a minimalist, dark approach, focusing on readability and presenting the career path.
+
+Elements planned in the specification:
+
+* Sidebar with expandable sections.
+* Skills, education, languages, and personal interests.
+* Professional profile presentation.
+* Work experience slider.
+* Timeline synchronized with experiences.
+* Subtle entrance and transition animations.
+* Consistent visual identity across components.
+* Mobile responsiveness.
+
+The final behavior and scope of the interface will be validated during implementation.
+
+---
+
+## 📁 Project Structure
 
 ```text
 numodev/
@@ -145,88 +147,93 @@ numodev/
 │   └── settings.json
 ├── README.md
 └── ...
+
 ```
 
-A estrutura acima representa a organização de configuração e documentação do projeto. Os diretórios da aplicação Next.js serão acrescentados à medida que a implementação evoluir.
+The structure above represents the project's configuration and documentation layout. Next.js application directories will be added as implementation evolves.
 
 ---
 
-## 💻 Executar localmente
+## 💻 Running Locally
 
-### Pré-requisitos
+### Prerequisites
 
-- Node.js numa versão compatível com a versão de Next.js utilizada.
-- npm.
-- Git.
-- Kiro CLI, caso pretendas utilizar os agentes personalizados.
+* Node.js in a version compatible with the Next.js version used.
+* npm.
+* Git.
+* Kiro CLI, if you wish to use the custom agents.
 
-### Instalação
+### Installation
 
-Clonar o repositório:
+Clone the repository:
 
 ```bash
-git clone <[URL_DO_REPOSITORIO](https://github.com/Nuno1123/numodev)>
+git clone <https://github.com/Nuno1123/numodev>
+
 ```
 
-Entrar na pasta do projeto:
+Enter the project folder:
 
 ```bash
 cd numodev
+
 ```
 
-Instalar as dependências:
+Install dependencies:
 
 ```bash
 npm install
+
 ```
 
-Iniciar o servidor de desenvolvimento:
+Start the development server:
 
 ```bash
 npm run dev
+
 ```
 
-Abrir [http://localhost:3000](http://localhost:3000) no navegador.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-> Os comandos pressupõem que o projeto Next.js e o respetivo `package.json` já estão inicializados.
+> The commands assume the Next.js project and its `package.json` are already initialized.
 
 ---
 
-## 🔍 Validação e qualidade
+## 🔍 Validation & Quality
 
-Antes de integrar alterações, verificar os scripts definidos em `package.json`.
+Before merging changes, check the scripts defined in `package.json`.
 
-Quando disponíveis, executar:
+When available, run:
 
 ```bash
 npm run lint
 npx tsc --noEmit
 npm run build
+
 ```
 
-Estas verificações ajudam a identificar problemas de linting, tipagem e compilação. A validação deve ser adaptada aos scripts efetivamente configurados no projeto.
+These checks help identify linting, typing, and build issues. Validation should be adapted to the scripts actually configured in the project.
 
 ---
 
 ## 🚀 Deploy
 
-O objetivo é disponibilizar o portefólio através da Vercel, com integração com o GitHub para facilitar futuras atualizações.
+The goal is to deploy the portfolio via Vercel, integrated with GitHub to streamline future updates.
 
-A configuração final de deploy será documentada após a validação da aplicação e da estratégia de publicação.
-
----
-
-## 📌 Estado do projeto
-
-O projeto está a ser desenvolvido de forma incremental, com foco na preparação da arquitetura, na definição da interface e na criação de um fluxo de trabalho assistido por agentes de IA.
-
-As funcionalidades descritas como previstas serão consideradas concluídas apenas depois de implementadas e validadas.
+The final deployment configuration will be documented after validating the application and publishing strategy.
 
 ---
 
-## 👤 Autor
+## 📌 Project Status
+
+The project is being developed incrementally, focusing on preparing the architecture, defining the interface, and establishing an AI-agent-assisted workflow.
+
+Features described as planned will only be considered complete once implemented and validated.
+
+---
+
+## 👤 Author
 
 **Nuno Monteiro**
 
-Portefólio profissional e projeto experimental dedicado a desenvolvimento frontend, arquitetura de software e AI-Assisted Engineering.
-
+Professional portfolio and experimental project dedicated to frontend development, software architecture, and AI-Assisted Engineering.
