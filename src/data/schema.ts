@@ -8,6 +8,7 @@ export interface DeveloperInfo {
   title: string;
   location: string;
   portrait?: string | null;
+  portraitBack?: string | null;
   links: ContactLink[];
 }
 

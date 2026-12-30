@@ -23,6 +23,7 @@ import type {
 } from "@/data";
 
 import { Experience2D } from "./ExperienceSection";
+import { PortraitFlipCard } from "./PortraitFlipCard";
 
 const DEFAULT_REPOSITORY_URL =
   "https://github.com/your-handle/developer-portfolio-template";
@@ -364,10 +365,18 @@ function ProfileHeader({
   developer: CVData["developer"];
   placeholder: CVData["placeholders"];
 }) {
+  const hasFlipCard = !!developer.portrait && !!developer.portraitBack;
+
   return (
     <header>
-      <div className="relative aspect-[3/4] max-w-[17rem] overflow-hidden border border-sidebar-foreground/20 bg-[#171717] grayscale">
-        {developer.portrait ? (
+      {hasFlipCard ? (
+        <PortraitFlipCard
+          frontSrc={developer.portrait!}
+          backSrc={developer.portraitBack!}
+          alt={`${developer.title} portrait`}
+        />
+      ) : developer.portrait ? (
+        <div className="relative aspect-[3/4] max-w-[17rem] overflow-hidden border border-sidebar-foreground/20 bg-[#171717] grayscale">
           <Image
             alt={`${developer.title} portrait`}
             className="object-cover"
@@ -377,7 +386,9 @@ function ProfileHeader({
             src={developer.portrait}
             unoptimized
           />
-        ) : (
+        </div>
+      ) : (
+        <div className="relative aspect-[3/4] max-w-[17rem] overflow-hidden border border-sidebar-foreground/20 bg-[#171717]">
           <div
             aria-label={placeholder.portrait}
             className="flex size-full items-end bg-[linear-gradient(145deg,#3b3b3b,#151515_55%,#070707)] p-5"
@@ -387,8 +398,8 @@ function ProfileHeader({
               {placeholder.portrait}
             </span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="mt-6">
         <p className="font-display text-3xl uppercase leading-none tracking-tight text-sidebar-foreground">
