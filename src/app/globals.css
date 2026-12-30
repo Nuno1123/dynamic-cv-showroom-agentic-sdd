@@ -120,8 +120,8 @@ a {
 
 .skills::after {
 	position: absolute;
-	inset: calc(var(--subida) * -1) calc(var(--margem) * -0.45)
-		calc(var(--subida) * -1);
+	inset: calc(var(--subida) * -1 - 6rem) calc(var(--margem) * -0.45)
+		calc(var(--subida) * -1 - 6rem);
 	opacity: 0;
 	pointer-events: none;
 	content: "";

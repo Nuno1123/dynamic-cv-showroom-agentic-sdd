@@ -185,7 +185,7 @@ export function PortfolioShell({ cvData }: PortfolioShellProps) {
         aria-label="Profile and navigation"
         aria-labelledby={!isDesktop ? MOBILE_PROFILE_HEADING_ID : undefined}
         aria-modal={!isDesktop && isDrawerOpen ? true : undefined}
-        className={`surface-dark fixed inset-y-0 left-0 z-50 w-[min(88vw,24rem)] overflow-y-auto bg-sidebar text-sidebar-foreground shadow-2xl transition-transform duration-300 ease-out ${
+        className={`surface-dark fixed inset-y-0 left-0 z-50 w-[min(88vw,24rem)] overflow-y-auto [scrollbar-width:none] bg-sidebar text-sidebar-foreground shadow-2xl transition-transform duration-300 ease-out ${
           isDrawerOpen ? "translate-x-0" : "-translate-x-full"
         } lg:inset-y-auto lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:overflow-y-auto lg:overscroll-y-contain lg:shadow-none`}
         id={SIDEBAR_ID}
