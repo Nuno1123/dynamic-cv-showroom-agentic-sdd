@@ -353,9 +353,6 @@ function Sidebar({ cvData, onClose }: SidebarProps) {
         </nav>
       ) : null}
 
-      <p className="mt-auto hidden pt-12 text-xs uppercase tracking-[0.2em] text-sidebar-foreground/40 lg:block">
-        Scroll to explore
-      </p>
     </div>
   );
 }
@@ -404,7 +401,7 @@ function ProfileHeader({
       </div>
 
       <nav aria-label="Contact links" className="mt-7">
-        <ul className="grid gap-2">
+        <ul className="grid gap-0.5">
           {developer.links.map((link) => (
             <ContactLinkItem
               key={`${link.label}-${link.href ?? "placeholder"}`}
@@ -427,40 +424,55 @@ function ContactLinkItem({
 }) {
   const Icon = getContactIcon(link.label);
   const isExternal = link.href?.startsWith("http") ?? false;
-  const commonClassName =
-    "group inline-flex min-w-0 items-center gap-3 text-sm text-sidebar-foreground/75 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
+  const label = link.label.toUpperCase();
+
+  const baseClassName =
+    "contact-link group inline-flex min-w-0 items-center gap-3 font-display text-base font-bold uppercase tracking-wide text-sidebar-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
 
   if (!link.href) {
     return (
       <li>
         <span
           aria-label={`${link.label}: ${placeholder}`}
-          className={`${commonClassName} cursor-not-allowed opacity-60`}
+          className={`${baseClassName} cursor-not-allowed opacity-60`}
         >
           <Icon aria-hidden="true" className="size-4 shrink-0" />
-          <span className="truncate">{link.label}</span>
-          <span className="truncate text-xs text-sidebar-foreground/45">
-            {placeholder}
-          </span>
+          <span>{label}</span>
         </span>
       </li>
     );
   }
 
+  const chars = label.split("");
+
   return (
     <li>
       <a
-        className={commonClassName}
+        className={baseClassName}
         href={link.href}
         rel={isExternal ? "noopener noreferrer" : undefined}
         target={isExternal ? "_blank" : undefined}
+        aria-label={link.label}
       >
         <Icon aria-hidden="true" className="size-4 shrink-0" />
-        <span className="truncate">{link.label}</span>
-        <ArrowUpRight
+        <span
+          className="contact-link__wave"
           aria-hidden="true"
-          className="ml-auto size-3.5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-        />
+          style={{ "--char-count": chars.length } as React.CSSProperties}
+        >
+          {chars.map((char, i) => (
+            <span
+              className="contact-link__char"
+              key={i}
+              style={{ "--char-index": i } as React.CSSProperties}
+            >
+              <span className="contact-link__char-inner">
+                <span>{char === " " ? "\u00A0" : char}</span>
+                <span>{char === " " ? "\u00A0" : char}</span>
+              </span>
+            </span>
+          ))}
+        </span>
       </a>
     </li>
   );
