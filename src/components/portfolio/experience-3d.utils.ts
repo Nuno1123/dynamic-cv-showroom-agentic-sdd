@@ -183,13 +183,13 @@ export function getNearestRingRotationTarget({
 	const normalizedActive =
 		((activeSlideIndex % sourceSlideCount) + sourceSlideCount) % sourceSlideCount;
 
-	let bestTarget = nearestEquivalentRotation(180, currentRotation);
+	let bestTarget = nearestEquivalentRotation(0, currentRotation);
 	let bestDistance = Number.POSITIVE_INFINITY;
 
 	for (let index = 0; index < cardCount; index++) {
 		if (index % sourceSlideCount !== normalizedActive) continue;
 
-		const baseRotation = 180 - index * angleStep;
+		const baseRotation = index * angleStep;
 		const target = nearestEquivalentRotation(baseRotation, currentRotation);
 		const distance = Math.abs(target - currentRotation);
 
@@ -203,7 +203,7 @@ export function getNearestRingRotationTarget({
 		return bestTarget;
 	}
 
-	const fallbackBase = 180 - normalizedActive * angleStep;
+	const fallbackBase = normalizedActive * angleStep;
 	return nearestEquivalentRotation(fallbackBase, currentRotation);
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import gsap from "gsap";
 
 import type { CVData } from "@/data";
@@ -30,12 +31,12 @@ export default function ExperienceRing({
 	const didDragRef = useRef(false);
 	const ignoreClickRef = useRef(false);
 	const onGoToSlideRef = useRef(onGoToSlide);
+	const [isDragging, setIsDragging] = useState(false);
 
 	useEffect(() => {
 		onGoToSlideRef.current = onGoToSlide;
 	}, [onGoToSlide]);
 
-	// Garante quantidade suficiente de slides para preencher o anel ciclicamente
 	const extendedSlides = useMemo(() => {
 		if (!slides || slides.length === 0) return [];
 		if (slides.length >= 8) return slides;
@@ -49,34 +50,27 @@ export default function ExperienceRing({
 
 	const cardCount = Math.max(1, extendedSlides.length);
 	const angleStep = 360 / cardCount;
-	const radius = 395; // Raio ideal para o palco de 680px com cartões de 320px
+	const radius = 395;
 
-	// Calcula e aplica destaque exato ao cartão que está na posição central
 	const updateCardsAppearance = (currentRingRotation: number) => {
 		const ring = ringRef.current;
 		if (!ring) return;
 		const cards = ring.querySelectorAll<HTMLElement>(".ring-card-item");
 
-		// Encontra qual é o índice do cartão mais próximo da frente (0 graus normalizados)
 		const normalizedRot = ((currentRingRotation % 360) + 360) % 360;
 		const activeIndex = Math.round(normalizedRot / angleStep) % cardCount;
 
 		cards.forEach((card, i) => {
-			// Distância em passos de índice em relação ao cartão central atual
 			let distance = Math.abs(i - activeIndex);
-			// Lida com a natureza circular do anel
 			if (distance > cardCount / 2) {
 				distance = cardCount - distance;
 			}
 
-			// Se distance === 0 é o cartão central exato!
 			const isCenter = distance === 0;
-
-			// Valores claros para o centro vs laterais
 			const targetScaleX = isCenter ? 1.05 : 0.92;
 			const targetScaleY = isCenter ? 1.12 : 0.92;
-			const targetBrightness = isCenter ? 1 : 0.45; // Central com brilho total, laterais bem escurecidos
-			const targetZIndex = isCenter ? 50 : 10 - Math.round(distance); // Garante que o central fica por cima em termos de camadas
+			const targetBrightness = isCenter ? 1 : 0.45;
+			const targetZIndex = isCenter ? 50 : 10 - Math.round(distance);
 
 			gsap.set(card, {
 				scaleX: targetScaleX,
@@ -94,7 +88,6 @@ export default function ExperienceRing({
 		const cards = ring.querySelectorAll<HTMLElement>(".ring-card-item");
 		if (cards.length === 0) return;
 
-		// Matemática 3D exata do CodePen para o anel côncavo interior
 		gsap.set(ring, { rotationY: 180, cursor: "grab" });
 		gsap.set(cards, {
 			rotateY: (i: number) => i * -angleStep,
@@ -110,6 +103,7 @@ export default function ExperienceRing({
 		function dragStart(e: MouseEvent | TouchEvent) {
 			if (slides.length <= 1) return;
 			isDraggingRef.current = true;
+			setIsDragging(true);
 			const clientX =
 				"touches" in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
 			dragXRef.current = Math.round(clientX);
@@ -148,6 +142,7 @@ export default function ExperienceRing({
 		function dragEnd() {
 			if (!isDraggingRef.current) return;
 			isDraggingRef.current = false;
+			setIsDragging(false);
 			if (stageRef.current) stageRef.current.style.cursor = "grab";
 
 			window.removeEventListener("mousemove", drag);
@@ -168,13 +163,12 @@ export default function ExperienceRing({
 				currentRotationRef.current;
 			currentRotationRef.current = ringRotation;
 
-			// Find nearest extended slot from current rotation
-			const normalized =
-				(((-ringRotation + 180) % 360) + 360) % 360;
+			// Find nearest extended slot — same formula as updateCardsAppearance
+			const normalized = ((ringRotation % 360) + 360) % 360;
 			const nearestIndex = Math.round(normalized / angleStep) % cardCount;
 
 			// Snap to exact slot rotation (nearest equivalent avoids long-distance animation)
-			const snapBase = 180 - nearestIndex * angleStep;
+			const snapBase = nearestIndex * angleStep;
 			const raw = snapBase - ringRotation + 540;
 			const delta = (((raw % 360) + 360) % 360) - 180;
 			const targetRotation = ringRotation + delta;
@@ -220,7 +214,7 @@ export default function ExperienceRing({
 		//eslint-disable-next-line
 	}, [cardCount, angleStep, radius, slides.length]);
 
-	// Sincroniza rotação externa (quando muda de slide por setas/dots)
+	// Sync rotation when activeSlideIndex changes externally (arrows, timeline)
 	useEffect(() => {
 		if (isDraggingRef.current || !ringRef.current) return;
 		const targetRotation = getNearestRingRotationTarget({
@@ -246,6 +240,25 @@ export default function ExperienceRing({
 		//eslint-disable-next-line
 	}, [activeSlideIndex, angleStep, cardCount, slides.length]);
 
+	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		const target = event.target as Element;
+		if (target.closest("a, button, input, textarea, select, video, audio"))
+			return;
+		if (event.key === "ArrowLeft") {
+			event.preventDefault();
+			onGoToSlide(activeSlideIndex - 1);
+		} else if (event.key === "ArrowRight") {
+			event.preventDefault();
+			onGoToSlide(activeSlideIndex + 1);
+		} else if (event.key === "Home") {
+			event.preventDefault();
+			onGoToSlide(0);
+		} else if (event.key === "End") {
+			event.preventDefault();
+			onGoToSlide(slides.length - 1);
+		}
+	};
+
 	return (
 		<div
 			aria-label="Experience ring"
@@ -253,7 +266,8 @@ export default function ExperienceRing({
 			id={sliderId}
 			role="region"
 			tabIndex={0}
-			className="relative w-full overflow-visible select-none flex justify-center"
+			className="relative w-full overflow-visible select-none flex flex-col items-center"
+			onKeyDown={handleKeyDown}
 		>
 			<style jsx>{`
 				.ring-stage {
@@ -289,14 +303,22 @@ export default function ExperienceRing({
 					transform: translate(-50%, -50%);
 					backface-visibility: hidden;
 					cursor: pointer;
+					outline: none !important;
+					pointer-events: auto;
+				}
+				.ring-card-item :global(.experience-card-stage) {
+					min-height: 100%;
+					height: 100%;
+				}
+				.ring-card-item :global(.experience-card__face) {
 					border-radius: 12px;
 					overflow: clip;
-					outline: none !important;
 					box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-					background-color: var(
-						--background
-					);
-					pointer-events: auto;
+				}
+				.ring-card-item :global(.experience-cta-card) {
+					border-radius: 12px;
+					overflow: clip;
+					box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
 				}
 			`}</style>
 
@@ -310,21 +332,21 @@ export default function ExperienceRing({
 							return (
 								<div
 									key={`${slide.kind === "cta" ? slide.id : slide.entry.id}-${i}`}
-									tabIndex={-1} // <--- ADICIONE ESTA LINHA PARA IMPEDIR FOCO AUTOMÁTICO NO LOAD
-					className="ring-card-item shadow-2xl bg-background border border-border"
-					onClick={() => {
-						if (ignoreClickRef.current) {
-							ignoreClickRef.current = false;
-							return;
-						}
-						// Active card: let FlipCard handle the click internally (flip)
-						if (originalIndex === activeSlideIndex) return;
-						// Non-active card: navigate to it
-						if (!isDraggingRef.current) {
-							onGoToSlideRef.current(originalIndex);
-						}
-					}}
-				>
+									tabIndex={-1}
+									className="ring-card-item"
+									onClick={() => {
+										if (ignoreClickRef.current) {
+											ignoreClickRef.current = false;
+											return;
+										}
+										// Active card: let FlipCard handle the click internally (flip)
+										if (originalIndex === activeSlideIndex) return;
+										// Non-active card: navigate to it
+										if (!isDraggingRef.current) {
+											onGoToSlideRef.current(originalIndex);
+										}
+									}}
+								>
 									{slide.kind === "experience" ? (
 										<FlipCard
 											entry={slide.entry}
@@ -339,6 +361,35 @@ export default function ExperienceRing({
 						})}
 					</div>
 				</div>
+			</div>
+
+			<div className="mt-5 flex w-full max-w-[680px] items-center justify-between gap-4">
+				<button
+					aria-controls={sliderId}
+					aria-label="Show previous experience card"
+					className="inline-flex size-12 items-center justify-center border border-border text-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sidebar"
+					onClick={() => onGoToSlide(activeSlideIndex - 1)}
+					type="button"
+				>
+					<ArrowLeft aria-hidden="true" className="size-5" />
+				</button>
+				<p
+					aria-live="polite"
+					className="text-center text-xs font-semibold uppercase tracking-[0.16em] text-muted"
+				>
+					{isDragging
+						? "Drag to rotate ring"
+						: "Hold & drag to rotate"}
+				</p>
+				<button
+					aria-controls={sliderId}
+					aria-label="Show next experience card"
+					className="inline-flex size-12 items-center justify-center border border-border text-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sidebar"
+					onClick={() => onGoToSlide(activeSlideIndex + 1)}
+					type="button"
+				>
+					<ArrowRight aria-hidden="true" className="size-5" />
+				</button>
 			</div>
 		</div>
 	);
