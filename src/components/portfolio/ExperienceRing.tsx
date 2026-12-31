@@ -155,9 +155,10 @@ export default function ExperienceRing({
 			window.removeEventListener("mouseup", dragEnd);
 			window.removeEventListener("touchend", dragEnd);
 
-			if (didDragRef.current) {
-				ignoreClickRef.current = true;
-			}
+			// Simple click (no meaningful movement) — let the click event handle it
+			if (!didDragRef.current) return;
+
+			ignoreClickRef.current = true;
 
 			if (slides.length <= 1) return;
 
@@ -271,11 +272,13 @@ export default function ExperienceRing({
 					width: 320px;
 					height: 420px;
 					transform-style: preserve-3d;
+					pointer-events: none;
 				}
 				.ring-wrapper {
 					position: absolute;
 					inset: 0;
 					transform-style: preserve-3d;
+					pointer-events: none;
 				}
 				.ring-card-item {
 					position: absolute;
@@ -287,12 +290,13 @@ export default function ExperienceRing({
 					backface-visibility: hidden;
 					cursor: pointer;
 					border-radius: 12px;
-					overflow: hidden;
+					overflow: clip;
 					outline: none !important;
 					box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
 					background-color: var(
 						--background
-					); /* Garante que o fundo do card cobre tudo */
+					);
+					pointer-events: auto;
 				}
 			`}</style>
 
@@ -313,6 +317,9 @@ export default function ExperienceRing({
 							ignoreClickRef.current = false;
 							return;
 						}
+						// Active card: let FlipCard handle the click internally (flip)
+						if (originalIndex === activeSlideIndex) return;
+						// Non-active card: navigate to it
 						if (!isDraggingRef.current) {
 							onGoToSlideRef.current(originalIndex);
 						}
