@@ -190,6 +190,43 @@ a {
 	position: relative;
 }
 
+/* Racing stress — trepidation only, sparks are a separate layer */
+.reveal-blobs[data-stress] .reveal-blob__inner {
+	animation: stress-shake 140ms steps(2) infinite;
+	filter: contrast(1.2) saturate(1.15) brightness(1.05);
+}
+
+@keyframes stress-shake {
+	0%   { translate: 0 0; }
+	25%  { translate: -0.8px 0.5px; }
+	50%  { translate: 0.6px -0.7px; }
+	75%  { translate: -0.4px -0.3px; }
+}
+
+/* Fire sparks — inside the goo container so they're only visible through the blob reveal */
+.portrait-spark {
+	position: absolute;
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: rgb(255 210 60 / 0.9);
+	box-shadow: 0 0 5px 1.5px rgb(255 180 40 / 0.5);
+	opacity: 0;
+	z-index: 1;
+	/* Distribute across the card, anchored at lower half */
+	left: calc(12% + var(--s, 0) * 18%);
+	bottom: calc(15% + var(--s, 0) * 8%);
+	animation: spark-rise calc(0.8s + var(--s, 0) * 0.3s) ease-out infinite;
+	animation-delay: calc(var(--s, 0) * -0.35s);
+}
+
+@keyframes spark-rise {
+	0%   { opacity: 0; translate: 0 0; scale: 0.4; }
+	12%  { opacity: 0.9; scale: 1; }
+	55%  { opacity: 0.5; }
+	100% { opacity: 0; translate: 6px -40px; scale: 0.15; }
+}
+
 /* ---- Contact link rolling wave hover animation ---- */
 .contact-link__wave {
 	display: inline-flex;

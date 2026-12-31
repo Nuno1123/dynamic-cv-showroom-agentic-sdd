@@ -401,6 +401,7 @@ export function PortraitFlipCard({
             ref={blobsContainerRef}
             aria-hidden="true"
             className="reveal-blobs"
+            data-stress={!flipped || undefined}
           >
             {BLOB_CONFIGS.map((cfg, i) => (
               <div
@@ -426,6 +427,16 @@ export function PortraitFlipCard({
                 </div>
               </div>
             ))}
+
+            {/* Sparks — inside goo container so they're clipped by the blob mask */}
+            {!flipped &&
+              Array.from({ length: 5 }, (_, i) => (
+                <span
+                  key={`spark-${i}`}
+                  className="portrait-spark"
+                  style={{ "--s": i } as React.CSSProperties}
+                />
+              ))}
           </div>
         </>
       )}
