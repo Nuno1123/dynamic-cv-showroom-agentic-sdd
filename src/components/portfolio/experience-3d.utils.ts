@@ -36,7 +36,8 @@ export function getCarouselMode(experienceCount: number): CarouselMode {
 
 export function getCarouselGeometry(
 	cardCount: number,
-	cardWidth = 560
+	cardWidth = 560,
+	maxRadius = 600
 ): CarouselGeometry {
 	const count = Math.max(3, Math.floor(cardCount));
 	const width = Math.max(1, cardWidth);
@@ -48,7 +49,7 @@ export function getCarouselGeometry(
 
 	// Multiplicamos ligeiramente pelo inverso da escala que aplicamos nos cards (ex: 0.95)
 	// para compensar o gap ou a sobreposição causada pelo scale down.
-	const radius = Math.round(baseRadius * 1.02); // Ajuste o fator (ex: 1.02 a 1.05) para afastar milimetricamente as arestas
+	const radius = Math.round(Math.min(baseRadius * 1.02, maxRadius));
 
 	return {
 		cardCount: count,
@@ -206,6 +207,7 @@ export function getNearestRingRotationTarget({
 	return nearestEquivalentRotation(fallbackBase, currentRotation);
 }
 
+/** @deprecated Unused after cube finishPointer simplification. Remove when confirmed. */
 export function getNearestWrappedDelta(delta: number, total: number): number {
 	if (!Number.isFinite(delta) || total <= 0) {
 		return 0;
@@ -231,7 +233,8 @@ export function getNearestWrappedDelta(delta: number, total: number): number {
 }
 
 function nearestEquivalentRotation(baseRotation: number, currentRotation: number) {
-	const delta = ((baseRotation - currentRotation + 540) % 360) - 180;
+	const raw = baseRotation - currentRotation + 540;
+	const delta = (((raw % 360) + 360) % 360) - 180;
 	return currentRotation + delta;
 }
 

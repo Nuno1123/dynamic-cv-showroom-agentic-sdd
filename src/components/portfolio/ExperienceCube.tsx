@@ -16,7 +16,6 @@ import { FlipCard, CtaCard } from "./ExperienceParts2";
 import {
 	getCubeCardTransform,
 	getCubeGeometry,
-	getNearestWrappedDelta
 } from "./experience-3d.utils";
 import type { ExperienceSlide } from "./experience-3d.utils";
 
@@ -33,8 +32,6 @@ export default function ExperienceCube({
 	sliderId: string;
 	cvData: CVData;
 }) {
-    // previously held a ref to last flip trigger; removed as unused
-
 	const geometry = useMemo(
 		() => getCubeGeometry(slides.length),
 		[slides.length]
@@ -46,6 +43,16 @@ export default function ExperienceCube({
 
 	const dragRotationRef = useRef(0);
 	const dragStartX = useRef<number | null>(null);
+
+	/** Unbounded index tracking the polygon centre across drags. */
+	const continuousIndexRef = useRef(activeSlideIndex);
+
+	// Sync continuous index from external navigation (arrows, timeline, mode switch)
+	useEffect(() => {
+		if (!isHolding) {
+			continuousIndexRef.current = activeSlideIndex;
+		}
+	}, [activeSlideIndex, isHolding]);
 
 	useEffect(() => {
 		const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,11 +85,12 @@ export default function ExperienceCube({
 
 	const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
 		if (prefersReducedMotion) return;
+		if (slides.length <= 1) return;
 		if (event.pointerType === "mouse" && event.button !== 0) return;
 		const target = event.target as Element;
 		if (target.closest("a, input, textarea, select, video, audio")) return;
 
-		// Apenas guardamos a posição inicial. NÃO ativamos o setIsHolding nem o pointerCapture imediatamente,
+		// Guardamos a posição inicial. NÃO ativamos o setIsHolding nem o pointerCapture imediatamente,
 		// para permitir que cliques simples alcancem os botões dos cards (como o flip).
 		pointerStartRef.current = { x: event.clientX, y: event.clientY };
 		dragStartX.current = event.clientX;
@@ -102,7 +110,6 @@ export default function ExperienceCube({
 			event.currentTarget.setPointerCapture(event.pointerId);
 		}
 
-		// ADICIONE A VERIFICAÇÃO "&& dragStartX.current !== null" AQUI:
 		if (!isHolding || dragStartX.current === null) return;
 
 		const delta = (event.clientX - dragStartX.current) * 0.4;
@@ -114,7 +121,7 @@ export default function ExperienceCube({
 		pointerStartRef.current = null;
 
 		if (!isHolding) {
-			// Se nunca chegou a entrar em modo de arrasto, foi um clique limpo. Deixamos o evento seguir para o card fazer o flip.
+			// Nunca chegou a entrar em modo de arrasto — clique limpo, deixa o card fazer flip.
 			return;
 		}
 
@@ -123,15 +130,13 @@ export default function ExperienceCube({
 			return;
 		}
 
+		// Signed steps: positive rotation (drag right) reveals earlier cards → index decreases
 		const rotation = dragRotationRef.current;
-		const steps = Math.round(Math.abs(rotation) / (geometry.angleStep || 1));
-		if (steps > 0) {
-			const direction = rotation > 0 ? -1 : 1;
-			const rawDelta = direction * steps;
-			const normalizedDelta = getNearestWrappedDelta(rawDelta, slides.length);
-			if (normalizedDelta !== 0) {
-				onGoToSlide(activeSlideIndex + normalizedDelta);
-			}
+		const signedSteps = Math.round(rotation / (geometry.angleStep || 1));
+
+		if (signedSteps !== 0) {
+			continuousIndexRef.current -= signedSteps;
+			onGoToSlide(continuousIndexRef.current);
 		}
 
 		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -154,11 +159,17 @@ export default function ExperienceCube({
 		setIsHolding(false);
 	};
 
-	const activeSlide = slides[activeSlideIndex] ?? slides[0];
-	const activeLabel =
-		activeSlide && activeSlide.kind === "experience"
-			? activeSlide.entry.company
-			: "Call to action";
+	// During drag on large decks, only render up to 5 cards nearest the visual centre
+	let visibleDuringDrag: Set<number> | null = null;
+	if (isHolding && slides.length > 5) {
+		const dragSteps = dragRotation / (geometry.angleStep || 360);
+		const centerIndex = Math.round(activeSlideIndex - dragSteps);
+		const N = slides.length;
+		visibleDuringDrag = new Set<number>();
+		for (let d = -2; d <= 2; d++) {
+			visibleDuringDrag.add((((centerIndex + d) % N) + N) % N);
+		}
+	}
 
 	return (
 		<div
@@ -182,7 +193,6 @@ export default function ExperienceCube({
 				style={{ perspective: "1800px" }}
 			>
 				{slides.map((slide, index) => {
-					// Se não estiver a arrastar, forçamos o índice a alinhar exatamente com o activeSlideIndex (ângulo 0)
 					const transform = getCubeCardTransform(
 						index,
 						activeSlideIndex,
@@ -191,17 +201,25 @@ export default function ExperienceCube({
 						isHolding
 					);
 
-					// Em repouso, apenas o card ativo é visível; ao arrastar, mostramos os ativos do polígono
 					const isActive = index === activeSlideIndex;
-					const isVisible = isHolding ? true : isActive;
+					const isVisible = isHolding
+						? visibleDuringDrag
+							? visibleDuringDrag.has(index)
+							: true
+						: isActive;
 
 					if (!isVisible) return null;
+
+					const slideLabel =
+						slide.kind === "experience"
+							? slide.entry.company
+							: "Call to action";
 
 					const style: CSSProperties = {
 						opacity: isHolding ? transform.opacity : 1,
 						transform: isHolding
 							? transform.transform
-							: "translate(-50%, -50%) rotateY(0deg) translateZ(0px) scale(0.95)", // Ajuste o scale(0.95) para o tamanho exato pretendido
+							: "translate(-50%, -50%) rotateY(0deg) translateZ(0px) scale(0.95)",
 						zIndex: transform.zIndex,
 						transition:
 							dragStartX.current === null
@@ -213,7 +231,7 @@ export default function ExperienceCube({
 						<div
 							key={slide.kind === "cta" ? slide.id : slide.entry.id}
 							aria-hidden={!isActive}
-							aria-label={`${index + 1} of ${slides.length}: ${activeLabel}`}
+							aria-label={`${index + 1} of ${slides.length}: ${slideLabel}`}
 							aria-roledescription="slide"
 							className="experience-carousel-3d__card"
 							data-active={isActive}
@@ -251,7 +269,7 @@ export default function ExperienceCube({
 				>
 					{isHolding
 						? "Drag to rotate polygon"
-						: `Hold & drag to rotate · ${activeLabel}`}
+						: "Hold & drag to rotate"}
 				</p>
 				<button
 					aria-controls={sliderId}

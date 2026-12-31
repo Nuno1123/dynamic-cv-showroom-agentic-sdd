@@ -90,9 +90,6 @@ export function ExperienceSection({ cvData }: ExperienceSectionProps) {
     >
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.28em] text-muted">
-            02 / Experience
-          </p>
           <h2
             className="font-display text-[clamp(3.5rem,9vw,8rem)] uppercase leading-[0.8] tracking-[-0.04em]"
             id={`${sectionId}-heading`}

@@ -108,6 +108,7 @@ export default function ExperienceRing({
 		updateCardsAppearance(180);
 
 		function dragStart(e: MouseEvent | TouchEvent) {
+			if (slides.length <= 1) return;
 			isDraggingRef.current = true;
 			const clientX =
 				"touches" in e ? e.touches[0].clientX : (e as MouseEvent).clientX;
@@ -158,15 +159,41 @@ export default function ExperienceRing({
 				ignoreClickRef.current = true;
 			}
 
-			// Snap para o card mais próximo
+			if (slides.length <= 1) return;
+
+			// Current ring rotation from GSAP
 			const ringRotation =
 				(gsap.getProperty(ring, "rotationY") as number) ??
 				currentRotationRef.current;
 			currentRotationRef.current = ringRotation;
+
+			// Find nearest extended slot from current rotation
 			const normalized =
 				(((-ringRotation + 180) % 360) + 360) % 360;
 			const nearestIndex = Math.round(normalized / angleStep) % cardCount;
-			onGoToSlideRef.current(nearestIndex % slides.length);
+
+			// Snap to exact slot rotation (nearest equivalent avoids long-distance animation)
+			const snapBase = 180 - nearestIndex * angleStep;
+			const raw = snapBase - ringRotation + 540;
+			const delta = (((raw % 360) + 360) % 360) - 180;
+			const targetRotation = ringRotation + delta;
+
+			currentRotationRef.current = targetRotation;
+			gsap.to(ring, {
+				rotationY: targetRotation,
+				duration: 0.5,
+				ease: "power3.out",
+				overwrite: true,
+				onUpdate: () =>
+					updateCardsAppearance(
+						(gsap.getProperty(ring, "rotationY") as number) ??
+							targetRotation
+					)
+			});
+
+			// Report logical index to parent
+			const logicalIndex = nearestIndex % slides.length;
+			onGoToSlideRef.current(logicalIndex);
 		}
 
 		const currentStage = stageRef.current;
@@ -207,6 +234,7 @@ export default function ExperienceRing({
 			rotationY: targetRotation,
 			duration: 0.8,
 			ease: "power3.out",
+			overwrite: true,
 			onUpdate: () => {
 				const current =
 					(gsap.getProperty(ringRef.current, "rotationY") as number) ??
