@@ -50,7 +50,7 @@ export default function ExperienceRing({
 
 	const cardCount = Math.max(1, extendedSlides.length);
 	const angleStep = 360 / cardCount;
-	const radius = 395;
+	const radius = 430;
 
 	const updateCardsAppearance = (currentRingRotation: number) => {
 		const ring = ringRef.current;
@@ -76,7 +76,10 @@ export default function ExperienceRing({
 				scaleX: targetScaleX,
 				scaleY: targetScaleY,
 				filter: `brightness(${targetBrightness})`,
-				zIndex: targetZIndex
+				zIndex: targetZIndex,
+				boxShadow: isCenter
+					? "0 20px 40px rgba(0, 0, 0, 0.4)"
+					: "0 8px 16px rgba(0, 0, 0, 0.3)"
 			});
 		});
 	};
@@ -271,8 +274,8 @@ export default function ExperienceRing({
 		>
 			<style jsx>{`
 				.ring-stage {
-					width: 680px;
-					height: 520px;
+					width: 740px;
+					height: 560px;
 					perspective: 1600px;
 					display: flex;
 					align-items: center;
@@ -283,8 +286,8 @@ export default function ExperienceRing({
 				}
 				.ring-container {
 					position: relative;
-					width: 320px;
-					height: 420px;
+					width: 352px;
+					height: 462px;
 					transform-style: preserve-3d;
 					pointer-events: none;
 				}
@@ -298,13 +301,15 @@ export default function ExperienceRing({
 					position: absolute;
 					left: 50%;
 					top: 50%;
-					width: 320px;
-					height: 420px;
+					width: 352px;
+					height: 462px;
 					transform: translate(-50%, -50%);
 					backface-visibility: hidden;
 					cursor: pointer;
 					outline: none !important;
 					pointer-events: auto;
+					border-radius: 12px;
+					background-color: #f7f7f7;
 				}
 				.ring-card-item :global(.experience-card-stage) {
 					min-height: 100%;
@@ -313,12 +318,17 @@ export default function ExperienceRing({
 				.ring-card-item :global(.experience-card__face) {
 					border-radius: 12px;
 					overflow: clip;
-					box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+				}
+				.ring-card-item :global(.experience-card__face--back) {
+					opacity: 0;
+				}
+				.ring-card-item
+					:global(.experience-card[data-flipped="true"] .experience-card__face--back) {
+					opacity: 1;
 				}
 				.ring-card-item :global(.experience-cta-card) {
 					border-radius: 12px;
 					overflow: clip;
-					box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
 				}
 			`}</style>
 
@@ -363,7 +373,7 @@ export default function ExperienceRing({
 				</div>
 			</div>
 
-			<div className="mt-5 flex w-full max-w-[680px] items-center justify-between gap-4">
+			<div className="mt-5 flex w-full max-w-[740px] items-center justify-between gap-4">
 				<button
 					aria-controls={sliderId}
 					aria-label="Show previous experience card"
